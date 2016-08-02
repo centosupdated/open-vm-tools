@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          4%{?dist}
+Release:          5%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -41,6 +41,9 @@ ExclusiveArch:    x86_64
 %else
 ExclusiveArch:    %{ix86} x86_64
 %endif
+
+# Bug 1269956 - [ESX][RHEL7]System with autofs/nfs mounts hangs while taking snapshot, vmtoolsd stuck in autofs backtrace
+Patch1: 0001-Bug-1473600-Skip-freezing-autofs-mounts.patch
 
 BuildRequires:          autoconf
 BuildRequires:          automake
@@ -107,6 +110,7 @@ VMware virtual machines.
 
 %prep
 %setup -q -n %{name}-%{version}-%{toolsbuild}
+%patch1 -p1
 
 %build
 # Use _DEFAULT_SOURCE to suppress warning until upstream
@@ -244,6 +248,10 @@ fi
 %{_libdir}/libvmtools.so
 
 %changelog
+* Tue May 3 2016 Dave Wysochanski <dwysocha@redaht.com> - 9.10.2-5
+- Skip freezing autofs mounts.
+  resolves: rhbz#1269956
+
 * Fri Aug 14 2015 Richard W.M. Jones <rjones@redhat.com> - 9.10.2-4
 - Enable PrivateTmp for additional hardening
   resolves: rhbz#1253698
