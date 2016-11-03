@@ -1,0 +1,10 @@
+--- open-vm-tools-10.0.5-3227872/scripts/linux/pam.d/vmtoolsd.orig	2015-11-23 23:07:44.000000000 -0800
++++ open-vm-tools-10.0.5-3227872/scripts/linux/pam.d/vmtoolsd	2016-06-16 13:16:18.000095000 -0700
+@@ -1,7 +1,5 @@ 
+ #%PAM-1.0
+-auth       sufficient       pam_unix2.so
+ auth       sufficient       pam_unix.so shadow
+ auth       required         pam_unix_auth.so shadow
+-account    sufficient       pam_unix2.so
+ account    sufficient       pam_unix.so
+ account    required         pam_unix_acct.so

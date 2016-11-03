@@ -1,5 +1,5 @@
 ################################################################################
-### Copyright 2013-15 VMware, Inc.  All rights reserved.
+### Copyright 2013-16 VMware, Inc.  All rights reserved.
 ###
 ### RPM SPEC file for building open-vm-tools packages.
 ###
@@ -19,16 +19,16 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    9.10
-%global minorversion    2
-%global toolsbuild      2822639
+%global majorversion    10.0
+%global minorversion    5
+%global toolsbuild      3227872
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 #%global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          5%{?dist}
+Release:          2%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -42,44 +42,51 @@ ExclusiveArch:    x86_64
 ExclusiveArch:    %{ix86} x86_64
 %endif
 
-# Bug 1269956 - [ESX][RHEL7]System with autofs/nfs mounts hangs while taking snapshot, vmtoolsd stuck in autofs backtrace
-Patch1: 0001-Bug-1473600-Skip-freezing-autofs-mounts.patch
+Patch1:           no-unused-const.patch
+Patch2:           vmw-bitmask-gcc6.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1313071#c7
+Patch3:           pam-bz1313071.patch
 
-BuildRequires:          autoconf
-BuildRequires:          automake
-BuildRequires:          libtool
-BuildRequires:          gcc-c++
-BuildRequires:          doxygen
+BuildRequires:    autoconf
+BuildRequires:    automake
+BuildRequires:    libtool
+BuildRequires:    gcc-c++
+BuildRequires:    doxygen
 # Fuse is optional and enables vmblock-fuse
-BuildRequires:          fuse-devel
-BuildRequires:          glib2-devel >= 2.14.0
-BuildRequires:          gtk2-devel >= 2.4.0
-BuildRequires:          gtkmm24-devel
-BuildRequires:          libdnet-devel
-BuildRequires:          libicu-devel
-BuildRequires:          libmspack-devel
-BuildRequires:          libX11-devel
-BuildRequires:          libXext-devel
-BuildRequires:          libXi-devel
-BuildRequires:          libXinerama-devel
-BuildRequires:          libXrandr-devel
-BuildRequires:          libXrender-devel
-BuildRequires:          libXtst-devel
-BuildRequires:          openssl-devel
-BuildRequires:          pam-devel
-BuildRequires:          procps-devel
-BuildRequires:          systemd
-BuildRequires:          xerces-c-devel
-#BuildRequires:          xml-security-c-devel
+BuildRequires:    fuse-devel
+BuildRequires:    glib2-devel >= 2.14.0
+BuildRequires:    gtk2-devel >= 2.4.0
+BuildRequires:    gtkmm24-devel
+BuildRequires:    libdnet-devel
+BuildRequires:    libicu-devel
+BuildRequires:    libmspack-devel
+BuildRequires:    libX11-devel
+BuildRequires:    libXext-devel
+BuildRequires:    libXi-devel
+BuildRequires:    libXinerama-devel
+BuildRequires:    libXrandr-devel
+BuildRequires:    libXrender-devel
+BuildRequires:    libXtst-devel
+BuildRequires:    openssl-devel
+BuildRequires:    pam-devel
+BuildRequires:    procps-devel
+BuildRequires:    systemd
+BuildRequires:    xerces-c-devel
+#BuildRequires:    xml-security-c-devel
 
-Requires:               initscripts
-Requires:               coreutils
-Requires:               net-tools
-Requires:               grep
-Requires:               sed
-Requires:               systemd
-Requires:               tar
-Requires:               which
+Requires:         coreutils
+Requires:         fuse
+Requires:         net-tools
+Requires:         grep
+Requires:         sed
+Requires:         systemd
+Requires:         tar
+Requires:         which
+
+# open-vm-tools >= 10.0.0 do not require open-vm-tools-deploypkg
+# provided by VMware. That functionality is now available as part
+# of open-vm-tools package itself.
+Obsoletes:	  open-vm-tools-deploypkg
 
 %description
 The %{name} project is an open source implementation of VMware Tools. It
@@ -110,16 +117,16 @@ VMware virtual machines.
 
 %prep
 %setup -q -n %{name}-%{version}-%{toolsbuild}
-%patch1 -p1
+
+%patch1 -p0
+%patch2 -p0
+%patch3 -p1
 
 %build
-# Use _DEFAULT_SOURCE to suppress warning until upstream
-# is fixed. Refer https://sourceware.org/bugzilla/show_bug.cgi?id=16632.
-export CFLAGS="$RPM_OPT_FLAGS -D_DEFAULT_SOURCE"
-export CXXLAGS="$RPM_OPT_FLAGS -D_DEFAULT_SOURCE"
 # Required for regenerating configure script when
 # configure.ac get modified
-#autoreconf -i
+autoreconf -i
+autoconf
 
 # configure from open-vm-tools 9.10.2 is missing 'x' bit
 chmod a+x configure
@@ -151,6 +158,9 @@ find %{buildroot}%{_libdir} -name '*.la' -delete
 rm -fr %{buildroot}%{_defaultdocdir}
 rm -f docs/api/build/html/FreeSans.ttf
 
+# Remove mount.vmhgfs & symlink
+rm -fr %{buildroot}%{_sbindir} %{buildroot}/sbin/mount.vmhgfs
+
 # Move vm-support to /usr/bin
 mv %{buildroot}%{_sysconfdir}/vmware-tools/vm-support %{buildroot}%{_bindir}
 
@@ -163,11 +173,21 @@ install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
 # upstream
 
 %post
-if [ -e %{_bindir}/vmware-guestproxycerttool ]; then
+if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
    mkdir -p %{_sysconfdir}/vmware-tools/GuestProxyData/server
    mkdir -p -m 0700 %{_sysconfdir}/vmware-tools/GuestProxyData/trusted
    %{_bindir}/vmware-guestproxycerttool -g &> /dev/null || /bin/true
 fi
+
+# Setup mount point for Shared Folders
+if [ -f %{_bindir}/vmware-checkvm -a                     \
+     -f %{_bindir}/vmhgfs-fuse ] &&                      \
+   %{_bindir}/vmware-checkvm &> /dev/null &&             \
+   %{_bindir}/vmware-checkvm -p | grep -q Workstation && \
+   %{_bindir}/vmhgfs-fuse -e &> /dev/null; then
+   mkdir -p /mnt/hgfs
+fi
+
 /sbin/ldconfig
 #%systemd_post %{vgauthdaemon}.service
 %systemd_post %{toolsdaemon}.service
@@ -176,12 +196,21 @@ fi
 %systemd_preun %{toolsdaemon}.service
 #%systemd_preun %{vgauthdaemon}.service
 
-# Tell VMware that open-vm-tools is being uninstalled
-if [ "$1" = "0" -a                      \
-     -e %{_bindir}/vmware-checkvm -a    \
-     -e %{_bindir}/vmware-rpctool ] &&  \
-     %{_bindir}/vmware-checkvm &> /dev/null; then
-   %{_bindir}/vmware-rpctool 'tools.set.version 0' &> /dev/null || /bin/true
+if [ "$1" = "0" -a                       \
+     -f %{_bindir}/vmware-checkvm ] &&   \
+   %{_bindir}/vmware-checkvm &> /dev/null; then
+
+   # Tell VMware that open-vm-tools is being uninstalled
+   if [ -f %{_bindir}/vmware-rpctool ]; then
+      %{_bindir}/vmware-rpctool 'tools.set.version 0' &> /dev/null || /bin/true
+   fi
+
+   # Teardown mount point for Shared Folders
+   if [ -d /mnt/hgfs ] &&                               \
+      %{_bindir}/vmware-checkvm -p | grep -q Workstation; then
+      umount /mnt/hgfs &> /dev/null || /bin/true
+      rmdir /mnt/hgfs &> /dev/null || /bin/true
+   fi
 fi
 
 %postun
@@ -189,7 +218,7 @@ fi
 %systemd_postun_with_restart %{toolsdaemon}.service
 #%systemd_postun_with_restart %{vgauthdaemon}.service
 # Cleanup GuestProxy certs if open-vm-tools is being uninstalled
-if [ "$1" = "0" ]; then                  \
+if [ "$1" = "0" ]; then
    rm -rf %{_sysconfdir}/vmware-tools/GuestProxyData &> /dev/null || /bin/true
 fi
 
@@ -198,13 +227,21 @@ fi
 %postun devel -p /sbin/ldconfig
 
 %files
-%doc AUTHORS ChangeLog COPYING NEWS README
+%{!?_licensedir:%global license %%doc}
+%license COPYING
+%doc AUTHORS ChangeLog NEWS README
 %config(noreplace) %{_sysconfdir}/pam.d/*
-%{_sysconfdir}/vmware-tools/
+%dir %{_sysconfdir}/vmware-tools/
+#%dir %{_sysconfdir}/vmware-tools/vgauth
+#%dir %{_sysconfdir}/vmware-tools/vgauth/schemas
 %config(noreplace) %{_sysconfdir}/vmware-tools/*.conf
 #%config %{_sysconfdir}/vmware-tools/vgauth/schemas/*
+%{_sysconfdir}/vmware-tools/*-vm-default
+%{_sysconfdir}/vmware-tools/scripts
+%{_sysconfdir}/vmware-tools/statechange.subr
 #%{_bindir}/VGAuthService
 %{_bindir}/vm-support
+%{_bindir}/vmhgfs-fuse
 %{_bindir}/vmtoolsd
 %{_bindir}/vmware-checkvm
 %{_bindir}/vmware-guestproxycerttool
@@ -224,9 +261,7 @@ fi
 %{_libdir}/%{name}/plugins/common/*.so
 %dir %{_libdir}/%{name}/plugins/vmsvc
 %{_libdir}/%{name}/plugins/vmsvc/*.so
-%exclude %{_sbindir}/mount.vmhgfs
 %{_datadir}/%{name}/
-%exclude /sbin/
 %{_unitdir}/%{toolsdaemon}.service
 #%{_unitdir}/%{vgauthdaemon}.service
 
@@ -248,6 +283,12 @@ fi
 %{_libdir}/libvmtools.so
 
 %changelog
+* Thu Jun 16 2016 Richard W.M. Jones <rjones@redhat.com> - 10.0.5-2
+- Rebase to open-vm-tools 10.0.5 (from Fedora Rawhide)
+  resolves: rhbz#1268537
+- Remove PAM calls to pam_unix2.so module
+  resolves: rhbz#1313071
+
 * Tue May 3 2016 Dave Wysochanski <dwysocha@redaht.com> - 9.10.2-5
 - Skip freezing autofs mounts.
   resolves: rhbz#1269956
