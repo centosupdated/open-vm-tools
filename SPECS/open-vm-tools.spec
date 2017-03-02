@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}
+Release:          4%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -36,6 +36,8 @@ URL:              http://%{name}.sourceforge.net/
 Source0:          http://sourceforge.net/projects/%{name}/files/%{name}/stable-%{majorversion}.x/%{name}-%{version}-%{toolsbuild}.tar.gz
 Source1:          %{toolsdaemon}.service
 #Source2:          %{vgauthdaemon}.service
+# Fix for RHBZ#1214347.
+Source3:          https://raw.githubusercontent.com/vmware/open-vm-tools/master/open-vm-tools/udev/99-vmware-scsi-udev.rules
 %if 0%{?rhel} >= 7
 ExclusiveArch:    x86_64
 %else
@@ -46,6 +48,10 @@ Patch1:           no-unused-const.patch
 Patch2:           vmw-bitmask-gcc6.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1313071#c7
 Patch3:           pam-bz1313071.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1398802#c12
+Patch4:           open-vm-tools-10.0.5-quiesce-files-bz1398802.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1406483#c26
+Patch5:           open-vm-tools-10.0.5-mount-point-bz1406483.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -121,6 +127,8 @@ VMware virtual machines.
 %patch1 -p0
 %patch2 -p0
 %patch3 -p1
+%patch4 -p1
+%patch5 -p0
 
 %build
 # Required for regenerating configure script when
@@ -171,6 +179,10 @@ install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
 # the font file. We can add %%check secion once 'make check' is fixed
 # upstream
+
+# Install udev rules for RHBZ#1214347.
+mkdir -p %{buildroot}%{_udevrulesdir}
+install -p -m 644  %{SOURCE3} %{buildroot}%{_udevrulesdir}/
 
 %post
 if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
@@ -264,6 +276,7 @@ fi
 %{_datadir}/%{name}/
 %{_unitdir}/%{toolsdaemon}.service
 #%{_unitdir}/%{vgauthdaemon}.service
+%{_udevrulesdir}/99-vmware-scsi-udev.rules
 
 %files desktop
 %{_sysconfdir}/xdg/autostart/*.desktop
@@ -283,6 +296,15 @@ fi
 %{_libdir}/libvmtools.so
 
 %changelog
+* Thu Feb 02 2017 Richard W.M. Jones <rjones@redhat.com> - 10.0.5-4
+- Fix failure to quiesce filesystem when Docker containers are running
+  resolves: rhbz#1406483
+- Fix for deadlock when taking a snapshot
+  resolves: rhbz#1398802
+
+* Mon Dec 12 2016 Richard W.M. Jones <rjones@redhat.com> - 10.0.5-3
+- Increase SCSI timeouts with udev rule (RHBZ#1214347).
+
 * Thu Jun 16 2016 Richard W.M. Jones <rjones@redhat.com> - 10.0.5-2
 - Rebase to open-vm-tools 10.0.5 (from Fedora Rawhide)
   resolves: rhbz#1268537
