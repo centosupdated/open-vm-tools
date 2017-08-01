@@ -1,5 +1,5 @@
 ################################################################################
-### Copyright 2013-16 VMware, Inc.  All rights reserved.
+### Copyright 2013-17 VMware, Inc.  All rights reserved.
 ###
 ### RPM SPEC file for building open-vm-tools packages.
 ###
@@ -19,39 +19,30 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    10.0
+%global majorversion    10.1
 %global minorversion    5
-%global toolsbuild      3227872
+%global toolsbuild      5055683
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
-#%global vgauthdaemon    vgauthd
+%global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          4%{?dist}
+Release:          3%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
-URL:              http://%{name}.sourceforge.net/
-Source0:          http://sourceforge.net/projects/%{name}/files/%{name}/stable-%{majorversion}.x/%{name}-%{version}-%{toolsbuild}.tar.gz
+URL:              https://github.com/vmware/%{name}
+Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{version}/%{name}-%{version}-%{toolsbuild}.tar.gz
 Source1:          %{toolsdaemon}.service
-#Source2:          %{vgauthdaemon}.service
-# Fix for RHBZ#1214347.
-Source3:          https://raw.githubusercontent.com/vmware/open-vm-tools/master/open-vm-tools/udev/99-vmware-scsi-udev.rules
+Source2:          %{vgauthdaemon}.service
 %if 0%{?rhel} >= 7
 ExclusiveArch:    x86_64
 %else
 ExclusiveArch:    %{ix86} x86_64
 %endif
 
-Patch1:           no-unused-const.patch
-Patch2:           vmw-bitmask-gcc6.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1313071#c7
-Patch3:           pam-bz1313071.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1398802#c12
-Patch4:           open-vm-tools-10.0.5-quiesce-files-bz1398802.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1406483#c26
-Patch5:           open-vm-tools-10.0.5-mount-point-bz1406483.patch
+Patch1:           glibc-sysmacros.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -62,10 +53,21 @@ BuildRequires:    doxygen
 BuildRequires:    fuse-devel
 BuildRequires:    glib2-devel >= 2.14.0
 BuildRequires:    gtk2-devel >= 2.4.0
+%if 0%{?fedora} >= 23
+# F23 split gdk-pixbuf2-devel >= 2.31.3-5 into 3 packages,
+# gdk-pixbuf2-devel, gdk-pixbuf2-modules-devel, and
+# gdk-pixbuf2-xlib-devel. gtk2-devel does not depend on
+# gdk-pixbuf2-xlib-devel. Therefore, we need to pull in
+# gdk-pixbuf2-xlib-devel dependency ourselves.
+BuildRequires:    gdk-pixbuf2-xlib-devel
+%endif
 BuildRequires:    gtkmm24-devel
 BuildRequires:    libdnet-devel
 BuildRequires:    libicu-devel
 BuildRequires:    libmspack-devel
+# Unfortunately, xmlsec1-openssl does not add libtool-ltdl
+# dependency, so we need to add it ourselves.
+BuildRequires:    libtool-ltdl-devel
 BuildRequires:    libX11-devel
 BuildRequires:    libXext-devel
 BuildRequires:    libXi-devel
@@ -77,22 +79,24 @@ BuildRequires:    openssl-devel
 BuildRequires:    pam-devel
 BuildRequires:    procps-devel
 BuildRequires:    systemd
-BuildRequires:    xerces-c-devel
-#BuildRequires:    xml-security-c-devel
+BuildRequires:    xmlsec1-openssl-devel
 
 Requires:         coreutils
 Requires:         fuse
 Requires:         net-tools
 Requires:         grep
+Requires:         pciutils
 Requires:         sed
 Requires:         systemd
 Requires:         tar
 Requires:         which
+# xmlsec1-openssl needs to be added explicitly
+Requires:         xmlsec1-openssl
 
 # open-vm-tools >= 10.0.0 do not require open-vm-tools-deploypkg
 # provided by VMware. That functionality is now available as part
 # of open-vm-tools package itself.
-Obsoletes:	  open-vm-tools-deploypkg
+Obsoletes:	  open-vm-tools-deploypkg <= 10.0.5
 
 %description
 The %{name} project is an open source implementation of VMware Tools. It
@@ -123,12 +127,7 @@ VMware virtual machines.
 
 %prep
 %setup -q -n %{name}-%{version}-%{toolsbuild}
-
 %patch1 -p0
-%patch2 -p0
-%patch3 -p1
-%patch4 -p1
-%patch5 -p0
 
 %build
 # Required for regenerating configure script when
@@ -136,13 +135,10 @@ VMware virtual machines.
 autoreconf -i
 autoconf
 
-# configure from open-vm-tools 9.10.2 is missing 'x' bit
-chmod a+x configure
 %configure \
     --without-kernel-modules \
-    --disable-static \
-    --enable-deploypkg \
-    --without-xmlsecurity
+    --enable-xmlsec1 \
+    --disable-static
 sed -i -e 's! -shared ! -Wl,--as-needed\0!g' libtool
 make %{?_smp_mflags}
 
@@ -153,7 +149,10 @@ make install DESTDIR=%{buildroot}
 # Remove exec bit from config files
 chmod a-x %{buildroot}%{_sysconfdir}/pam.d/*
 chmod a-x %{buildroot}%{_sysconfdir}/vmware-tools/*.conf
-#chmod a-x %{buildroot}%{_sysconfdir}/vmware-tools/vgauth/schemas/*
+chmod a-x %{buildroot}%{_sysconfdir}/vmware-tools/vgauth/schemas/*
+
+# Remove exec bit on udev rules.
+chmod a-x %{buildroot}%{_udevrulesdir}/99-vmware-scsi-udev.rules
 
 # Remove the DOS line endings
 sed -i "s|\r||g" README
@@ -174,15 +173,11 @@ mv %{buildroot}%{_sysconfdir}/vmware-tools/vm-support %{buildroot}%{_bindir}
 
 # Systemd unit files
 install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
-#install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
+install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
 
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
 # the font file. We can add %%check secion once 'make check' is fixed
 # upstream
-
-# Install udev rules for RHBZ#1214347.
-mkdir -p %{buildroot}%{_udevrulesdir}
-install -p -m 644  %{SOURCE3} %{buildroot}%{_udevrulesdir}/
 
 %post
 if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
@@ -192,8 +187,11 @@ if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
 fi
 
 # Setup mount point for Shared Folders
+# NOTE: Use systemd-detect-virt to detect VMware platform because
+#       vmware-checkvm might misbehave on non-VMware platforms.
 if [ -f %{_bindir}/vmware-checkvm -a                     \
      -f %{_bindir}/vmhgfs-fuse ] &&                      \
+   %{_bindir}/systemd-detect-virt | grep -iq VMware &&   \
    %{_bindir}/vmware-checkvm &> /dev/null &&             \
    %{_bindir}/vmware-checkvm -p | grep -q Workstation && \
    %{_bindir}/vmhgfs-fuse -e &> /dev/null; then
@@ -201,15 +199,16 @@ if [ -f %{_bindir}/vmware-checkvm -a                     \
 fi
 
 /sbin/ldconfig
-#%systemd_post %{vgauthdaemon}.service
+%systemd_post %{vgauthdaemon}.service
 %systemd_post %{toolsdaemon}.service
 
 %preun
 %systemd_preun %{toolsdaemon}.service
-#%systemd_preun %{vgauthdaemon}.service
+%systemd_preun %{vgauthdaemon}.service
 
-if [ "$1" = "0" -a                       \
-     -f %{_bindir}/vmware-checkvm ] &&   \
+if [ "$1" = "0" -a                                       \
+     -f %{_bindir}/vmware-checkvm ] &&                   \
+   %{_bindir}/systemd-detect-virt | grep -iq VMware &&   \
    %{_bindir}/vmware-checkvm &> /dev/null; then
 
    # Tell VMware that open-vm-tools is being uninstalled
@@ -228,7 +227,7 @@ fi
 %postun
 /sbin/ldconfig
 %systemd_postun_with_restart %{toolsdaemon}.service
-#%systemd_postun_with_restart %{vgauthdaemon}.service
+%systemd_postun_with_restart %{vgauthdaemon}.service
 # Cleanup GuestProxy certs if open-vm-tools is being uninstalled
 if [ "$1" = "0" ]; then
    rm -rf %{_sysconfdir}/vmware-tools/GuestProxyData &> /dev/null || /bin/true
@@ -244,28 +243,30 @@ fi
 %doc AUTHORS ChangeLog NEWS README
 %config(noreplace) %{_sysconfdir}/pam.d/*
 %dir %{_sysconfdir}/vmware-tools/
-#%dir %{_sysconfdir}/vmware-tools/vgauth
-#%dir %{_sysconfdir}/vmware-tools/vgauth/schemas
+%dir %{_sysconfdir}/vmware-tools/vgauth
+%dir %{_sysconfdir}/vmware-tools/vgauth/schemas
 %config(noreplace) %{_sysconfdir}/vmware-tools/*.conf
-#%config %{_sysconfdir}/vmware-tools/vgauth/schemas/*
+# Don't expect users to modify VGAuth schema files
+%config %{_sysconfdir}/vmware-tools/vgauth/schemas/*
 %{_sysconfdir}/vmware-tools/*-vm-default
 %{_sysconfdir}/vmware-tools/scripts
 %{_sysconfdir}/vmware-tools/statechange.subr
-#%{_bindir}/VGAuthService
+%{_bindir}/VGAuthService
 %{_bindir}/vm-support
 %{_bindir}/vmhgfs-fuse
 %{_bindir}/vmtoolsd
 %{_bindir}/vmware-checkvm
 %{_bindir}/vmware-guestproxycerttool
 %{_bindir}/vmware-hgfsclient
+%{_bindir}/vmware-namespace-cmd
 %{_bindir}/vmware-rpctool
 %{_bindir}/vmware-toolbox-cmd
-#%{_bindir}/vmware-vgauth-cmd
+%{_bindir}/vmware-vgauth-cmd
 %{_bindir}/vmware-xferlogs
 %{_libdir}/libDeployPkg.so.*
 %{_libdir}/libguestlib.so.*
 %{_libdir}/libhgfs.so.*
-#%{_libdir}/libvgauth.so.*
+%{_libdir}/libvgauth.so.*
 %{_libdir}/libvmtools.so.*
 %dir %{_libdir}/%{name}/
 %dir %{_libdir}/%{name}/plugins
@@ -274,9 +275,9 @@ fi
 %dir %{_libdir}/%{name}/plugins/vmsvc
 %{_libdir}/%{name}/plugins/vmsvc/*.so
 %{_datadir}/%{name}/
-%{_unitdir}/%{toolsdaemon}.service
-#%{_unitdir}/%{vgauthdaemon}.service
 %{_udevrulesdir}/99-vmware-scsi-udev.rules
+%{_unitdir}/%{toolsdaemon}.service
+%{_unitdir}/%{vgauthdaemon}.service
 
 %files desktop
 %{_sysconfdir}/xdg/autostart/*.desktop
@@ -292,10 +293,25 @@ fi
 %{_libdir}/libDeployPkg.so
 %{_libdir}/libguestlib.so
 %{_libdir}/libhgfs.so
-#%{_libdir}/libvgauth.so
+%{_libdir}/libvgauth.so
 %{_libdir}/libvmtools.so
 
 %changelog
+* Thu Mar 16 2017 Ravindra Kumar <ravindrakumar@vmware.com> - 10.1.5-3
+- Need to add xmlsec1-openssl dependency explicitly.
+  related: rhbz#1406901
+
+* Tue Feb 28 2017 Richard W.M. Jones <rjones@redhat.com> - 10.1.5-2
+- Use 0644 permissions for udev rules file.
+  related: rhbz#1406901
+
+* Tue Feb 28 2017 Richard W.M. Jones <rjones@redhat.com> - 10.1.5-1
+- Rebase to open-vm-tools 10.1.5 from Fedora Rawhide
+  resolves: rhbz#1406901
+- Enable vgauthd.
+  resolves: rhbz#1269243
+- Add runtime dependency on pciutils (1388766).
+
 * Thu Feb 02 2017 Richard W.M. Jones <rjones@redhat.com> - 10.0.5-4
 - Fix failure to quiesce filesystem when Docker containers are running
   resolves: rhbz#1406483
