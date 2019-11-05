@@ -20,15 +20,15 @@
 
 %global _hardened_build 1
 %global majorversion    10.3
-%global minorversion    0
-%global toolsbuild      8931395
+%global minorversion    10
+%global toolsbuild      12406962
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}
+Release:          3%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -39,8 +39,38 @@ Source2:          %{toolsdaemon}.service
 Source3:          %{vgauthdaemon}.service
 ExclusiveArch:    x86_64
 
-Patch0002: 0002-Update-cloud-init-handling.patch
-Patch0003: 0003-hgfsPlugin-crash-fix.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch2: ovt-End-VGAuth-impersonation-in-the-case-of-error.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch3: ovt-Fix-memory-leak-in-GetFormattedCommandLine-function-.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch4: ovt-Fix-a-leak-if-VGAuth-setup-fails.-Coverity-issue.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch5: ovt-Fix-minor-leak-in-FileRotateByRenumber-Coverity-scan.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch6: ovt-Fix-memory-leak-in-SNEBuildHash-function.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch7: ovt-Fix-Coverity-reported-issues-in-i18n.c-code-VMTools-.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch8: ovt-Fix-a-memory-leak-in-the-unicode-library.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch9: ovt-Fix-a-trivial-Coverity-reported-memory-leak-in-vgaut.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch10: ovt-Fixes-for-few-leaks-and-improved-error-handling.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch11: ovt-Fix-Coverity-reported-double-memory-free-errors.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch12: ovt-Fix-a-trivial-Coverity-reported-memory-leak.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch13: ovt-Fix-RH-Covscan-Coverity-reported-memory-leaks-in-too.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch14: ovt-Fix-Using-uninitialized-value-issue-reported-by-Cove.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch15: ovt-copyPasteCompatX11.c-code-generating-unnecessary-Cov.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch16: ovt-Fix-a-Coverity-issue-reported-in-vgauth-serviceImpl-.patch
+# For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
+Patch17: ovt-Fix-two-coverity-issues-reported-by-a-customer.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -133,8 +163,22 @@ machines.
 %prep
 %setup -q -n %{name}-%{version}-%{toolsbuild}
 
-%patch0002 -p1
-%patch0003 -p1
+%patch2 -p1
+%patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
+%patch16 -p1
+%patch17 -p1
 
 %build
 # Required for regenerating configure script when
@@ -305,10 +349,30 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
-* Tue Jan 08 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2.el8
-- ovt-Enable-cloud-init-by-default-to-change-the-systemd-u.patch [bz#1660713]
-- Resolves: bz#1660713
-  ([ESXi][RHEL8.0]Enable cloud-init by default to change the systemd unit file vmtoolsd.service)
+* Thu Aug 01 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-3
+- ovt-End-VGAuth-impersonation-in-the-case-of-error.patch [bz#1602648]
+- ovt-Fix-memory-leak-in-GetFormattedCommandLine-function-.patch [bz#1602648]
+- ovt-Fix-a-leak-if-VGAuth-setup-fails.-Coverity-issue.patch [bz#1602648]
+- ovt-Fix-minor-leak-in-FileRotateByRenumber-Coverity-scan.patch [bz#1602648]
+- ovt-Fix-memory-leak-in-SNEBuildHash-function.patch [bz#1602648]
+- ovt-Fix-Coverity-reported-issues-in-i18n.c-code-VMTools-.patch [bz#1602648]
+- ovt-Fix-a-memory-leak-in-the-unicode-library.patch [bz#1602648]
+- ovt-Fix-a-trivial-Coverity-reported-memory-leak-in-vgaut.patch [bz#1602648]
+- ovt-Fixes-for-few-leaks-and-improved-error-handling.patch [bz#1602648]
+- ovt-Fix-Coverity-reported-double-memory-free-errors.patch [bz#1602648]
+- ovt-Fix-a-trivial-Coverity-reported-memory-leak.patch [bz#1602648]
+- ovt-Fix-RH-Covscan-Coverity-reported-memory-leaks-in-too.patch [bz#1602648]
+- ovt-Fix-Using-uninitialized-value-issue-reported-by-Cove.patch [bz#1602648]
+- ovt-copyPasteCompatX11.c-code-generating-unnecessary-Cov.patch [bz#1602648]
+- ovt-Fix-a-Coverity-issue-reported-in-vgauth-serviceImpl-.patch [bz#1602648]
+- ovt-Fix-two-coverity-issues-reported-by-a-customer.patch [bz#1602648]
+- Resolves: bz#1602648
+  ([ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package)
+
+* Tue Jun 04 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-2
+- Rebase to 10.3.10 [bz#1702784]
+- Resolves: bz#1702784
+  (Rebase open-vm-tools to 10.3.10)
 
 * Tue Oct 16 2018 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-1
 - Rebase to 10.3.0 [bz#1626578]
@@ -317,6 +381,8 @@ fi
 
 * Mon May 14 2018 Miroslav Rezanina <mrezanin@redhat.com> - 10.2.5-2
 - Updated RHEL version
+- Resolves: bz#1527233
+  ([ESXi][RHEL7.5]Rebase open-vm-tools to 10.2.5)
 
 * Wed May 09 2018 Ravindra Kumar <ravindrakumar@vmware.com> - 10.2.5-2
 - Use tirpc for Fedora 28 onwards.
