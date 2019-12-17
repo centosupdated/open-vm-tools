@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          3%{?dist}
+Release:          3%{?dist}.1
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -71,6 +71,12 @@ Patch15: ovt-copyPasteCompatX11.c-code-generating-unnecessary-Cov.patch
 Patch16: ovt-Fix-a-Coverity-issue-reported-in-vgauth-serviceImpl-.patch
 # For bz#1602648 - [ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package
 Patch17: ovt-Fix-two-coverity-issues-reported-by-a-customer.patch
+# For bz#1773903 - [ESXi][RHEL8.0]Need to backport some severe memory leak fixes from upstream [rhel-8.1.0.z]
+Patch18: ovt-Fix-memory-leaks-in-vix-tools-plugin.patch
+# For bz#1773903 - [ESXi][RHEL8.0]Need to backport some severe memory leak fixes from upstream [rhel-8.1.0.z]
+Patch19: ovt-End-VGAuth-impersonation-in-the-case-of-error2.patch
+# For bz#1773903 - [ESXi][RHEL8.0]Need to backport some severe memory leak fixes from upstream [rhel-8.1.0.z]
+Patch20: ovt-Fix-leaks-in-ListAliases-and-ListMappedAliases-9bc72.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -179,6 +185,9 @@ machines.
 %patch15 -p1
 %patch16 -p1
 %patch17 -p1
+%patch18 -p1
+%patch19 -p1
+%patch20 -p1
 
 %build
 # Required for regenerating configure script when
@@ -349,6 +358,13 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Fri Nov 22 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-3.el8_1_0.1
+- ovt-Fix-memory-leaks-in-vix-tools-plugin.patch [bz#1773903]
+- ovt-End-VGAuth-impersonation-in-the-case-of-error2.patch [bz#1773903]
+- ovt-Fix-leaks-in-ListAliases-and-ListMappedAliases-9bc72.patch [bz#1773903]
+- Resolves: bz#1773903
+  ([ESXi][RHEL8.0]Need to backport some severe memory leak fixes from upstream [rhel-8.1.0.z])
+
 * Thu Aug 01 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-3
 - ovt-End-VGAuth-impersonation-in-the-case-of-error.patch [bz#1602648]
 - ovt-Fix-memory-leak-in-GetFormattedCommandLine-function-.patch [bz#1602648]
