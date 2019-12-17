@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}
+Release:          2%{?dist}.1
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -37,12 +37,18 @@ Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{v
 Source1:          %{toolsdaemon}-init.service
 Source2:          %{toolsdaemon}.service
 Source3:          %{vgauthdaemon}.service
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Update-cloud-init-handling.patch
 Patch0003: 0003-hgfsPlugin-crash-fix.patch
 # For bz#1678576 - [ESXi][RHEL7.6] Several files lost Full RELRO
 Patch4: ovt-Fix-RELRO-flag.patch
+# For bz#1772825 - [ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z]
+Patch5: ovt-Fix-memory-leaks-in-vix-tools.patch
+# For bz#1772825 - [ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z]
+Patch6: ovt-End-VGAuth-impersonation-in-the.patch
+# For bz#1772825 - [ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z]
+Patch7: ovt-Fix-leaks-in-ListAliases-and.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -141,6 +147,9 @@ machines.
 %patch0002 -p1
 %patch0003 -p1
 %patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
 
 %build
 # Required for regenerating configure script when
@@ -329,6 +338,13 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Dec 03 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2.el7_7.1
+- ovt-Fix-memory-leaks-in-vix-tools.patch [bz#1772825]
+- ovt-End-VGAuth-impersonation-in-the.patch [bz#1772825]
+- ovt-Fix-leaks-in-ListAliases-and.patch [bz#1772825]
+- Resolves: bz#1772825
+  ([ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z])
+
 * Wed Mar 13 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2.el7
 - ovt-Enable-cloud-init-by-default-to-change-the-systemd-u.patch [bz#1662278]
 - ovt-Fix-RELRO-flag.patch [bz#1678576]
