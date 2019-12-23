@@ -37,7 +37,7 @@ Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{v
 Source1:          %{toolsdaemon}-init.service
 Source2:          %{toolsdaemon}.service
 Source3:          %{vgauthdaemon}.service
-ExclusiveArch:    x86_64
+ExclusiveArch:    x86_64 %{ix86}
 
 Patch0002: 0002-Update-cloud-init-handling.patch
 Patch0003: 0003-hgfsPlugin-crash-fix.patch
