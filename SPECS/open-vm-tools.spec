@@ -19,26 +19,34 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    10.3
-%global minorversion    10
-%global toolsbuild      12406962
+%global majorversion    11.0
+%global minorversion    0
+%global toolsbuild      14549434
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}
+Release:          3%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
 URL:              https://github.com/vmware/%{name}
 Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{version}/%{name}-%{version}-%{toolsbuild}.tar.gz
-Source1:          %{toolsdaemon}-init.service
-Source2:          %{toolsdaemon}.service
-Source3:          %{vgauthdaemon}.service
+Source1:          %{toolsdaemon}.service
+Source2:          %{vgauthdaemon}.service
 ExclusiveArch:    x86_64
 
+Patch0002: 0002-Fix-leaks-in-ListAliases-and-ListMappedAliases.patch
+# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
+Patch3: ovt-Address-Coverity-issues-reported-in-bora-lib-file-fi.patch
+# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
+Patch4: ovt-Fix-a-potential-NULL-pointer-dereference-in-the-vmba.patch
+# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
+Patch5: ovt-Address-two-Coverity-reported-issues-in-hostinfoPosi.patch
+# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
+Patch6: ovt-Fix-a-resource-leak-issue-in-deployPkg.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -129,8 +137,7 @@ useful for verifying the functioning of %{name} in VMware virtual
 machines.
 
 %prep
-%setup -q -n %{name}-%{version}-%{toolsbuild}
-
+%autosetup -p2 -n %{name}-%{version}-%{toolsbuild}
 
 %build
 # Required for regenerating configure script when
@@ -179,9 +186,8 @@ rm -fr %{buildroot}%{_sbindir} %{buildroot}/sbin/mount.vmhgfs
 mv %{buildroot}%{_sysconfdir}/vmware-tools/vm-support %{buildroot}%{_bindir}
 
 # Systemd unit files
-install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}-init.service
-install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
-install -p -m 644 -D %{SOURCE3} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
+install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
+install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
 
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
 # the font file. We can add %%check secion once 'make check' is fixed
@@ -201,12 +207,24 @@ if [ -f %{_bindir}/vmware-checkvm -a                     \
    mkdir -p /mnt/hgfs
 fi
 
-%systemd_post %{toolsdaemon}-init.service
+if [ "$1" = "2" ]; then
+   # Cleanup GuestProxy certs, relevant for upgrades only
+   if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
+      %{_bindir}/vmware-guestproxycerttool -e &> /dev/null || /bin/true
+   fi
+   if [ -d /etc/vmware-tools/GuestProxyData ]; then
+      rm -rf /etc/vmware-tools/GuestProxyData &> /dev/null || /bin/true
+   fi
+
+   # Cleanup vmtoolsd-init.service in case of upgrades
+   %{_bindir}/systemctl disable %{toolsdaemon}-init.service &> /dev/null || /bin/true
+fi
+
+
 %systemd_post %{vgauthdaemon}.service
 %systemd_post %{toolsdaemon}.service
 
 %preun
-%systemd_preun %{toolsdaemon}-init.service
 %systemd_preun %{toolsdaemon}.service
 %systemd_preun %{vgauthdaemon}.service
 
@@ -226,14 +244,10 @@ if [ "$1" = "0" -a                                       \
       umount /mnt/hgfs &> /dev/null || /bin/true
       rmdir /mnt/hgfs &> /dev/null || /bin/true
    fi
-
-   # Cleanup GuestProxy certs
-   %{_bindir}/vmware-guestproxycerttool -e &> /dev/null || /bin/true
 fi
 
 %postun
 %{?ldconfig}
-%systemd_postun_with_restart %{toolsdaemon}-init.service
 %systemd_postun_with_restart %{toolsdaemon}.service
 %systemd_postun_with_restart %{vgauthdaemon}.service
 
@@ -245,6 +259,8 @@ fi
 %dir %{_sysconfdir}/vmware-tools/vgauth
 %dir %{_sysconfdir}/vmware-tools/vgauth/schemas
 %config(noreplace) %{_sysconfdir}/vmware-tools/*.conf
+# Don't expect users to modify example tools.conf file
+%config %{_sysconfdir}/vmware-tools/tools.conf.example
 # Don't expect users to modify VGAuth schema files
 %config %{_sysconfdir}/vmware-tools/vgauth/schemas/*
 %{_sysconfdir}/vmware-tools/*-vm-default
@@ -255,7 +271,6 @@ fi
 %{_bindir}/vmhgfs-fuse
 %{_bindir}/vmtoolsd
 %{_bindir}/vmware-checkvm
-%{_bindir}/vmware-guestproxycerttool
 %{_bindir}/vmware-hgfsclient
 %{_bindir}/vmware-namespace-cmd
 %{_bindir}/vmware-rpctool
@@ -275,7 +290,6 @@ fi
 %{_libdir}/%{name}/plugins/vmsvc/*.so
 %{_datadir}/%{name}/
 %{_udevrulesdir}/99-vmware-scsi-udev.rules
-%{_unitdir}/%{toolsdaemon}-init.service
 %{_unitdir}/%{toolsdaemon}.service
 %{_unitdir}/%{vgauthdaemon}.service
 
@@ -301,10 +315,53 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Dec 05 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-3.el8
+- ovt-Address-Coverity-issues-reported-in-bora-lib-file-fi.patch [bz#1769881]
+- ovt-Fix-a-potential-NULL-pointer-dereference-in-the-vmba.patch [bz#1769881]
+- ovt-Address-two-Coverity-reported-issues-in-hostinfoPosi.patch [bz#1769881]
+- ovt-Fix-a-resource-leak-issue-in-deployPkg.patch [bz#1769881]
+- Resolves: bz#1769881
+  ([ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package)
+
+* Tue Oct 15 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-2.el8
+- Add missing gating tests
+
+* Mon Oct 14 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-1.el8
+- Rebase to 11.0.0 [bz#1754658]
+- Resolves: bz#1754658
+  (Rebase open-vm-tools to 11.0 for 8.2.0)
+- Resolves: bz#1760891
+  (Need to backport some severe memory leak fixes from upstream)
+
+* Thu Aug 01 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-3.el8
+- ovt-End-VGAuth-impersonation-in-the-case-of-error.patch [bz#1602648]
+- ovt-Fix-memory-leak-in-GetFormattedCommandLine-function-.patch [bz#1602648]
+- ovt-Fix-a-leak-if-VGAuth-setup-fails.-Coverity-issue.patch [bz#1602648]
+- ovt-Fix-minor-leak-in-FileRotateByRenumber-Coverity-scan.patch [bz#1602648]
+- ovt-Fix-memory-leak-in-SNEBuildHash-function.patch [bz#1602648]
+- ovt-Fix-Coverity-reported-issues-in-i18n.c-code-VMTools-.patch [bz#1602648]
+- ovt-Fix-a-memory-leak-in-the-unicode-library.patch [bz#1602648]
+- ovt-Fix-a-trivial-Coverity-reported-memory-leak-in-vgaut.patch [bz#1602648]
+- ovt-Fixes-for-few-leaks-and-improved-error-handling.patch [bz#1602648]
+- ovt-Fix-Coverity-reported-double-memory-free-errors.patch [bz#1602648]
+- ovt-Fix-a-trivial-Coverity-reported-memory-leak.patch [bz#1602648]
+- ovt-Fix-RH-Covscan-Coverity-reported-memory-leaks-in-too.patch [bz#1602648]
+- ovt-Fix-Using-uninitialized-value-issue-reported-by-Cove.patch [bz#1602648]
+- ovt-copyPasteCompatX11.c-code-generating-unnecessary-Cov.patch [bz#1602648]
+- ovt-Fix-a-Coverity-issue-reported-in-vgauth-serviceImpl-.patch [bz#1602648]
+- ovt-Fix-two-coverity-issues-reported-by-a-customer.patch [bz#1602648]
+- Resolves: bz#1602648
+  ([ESXi][RHEL8]Please review important issues found by covscan in "open-vm-tools-10.2.5-2.el8+7" package)
+
 * Tue Jun 04 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-2
 - Rebase to 10.3.10 [bz#1702784]
 - Resolves: bz#1702784
   (Rebase open-vm-tools to 10.3.10)
+
+* Tue Jan 08 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2.el8
+- ovt-Enable-cloud-init-by-default-to-change-the-systemd-u.patch [bz#1660713]
+- Resolves: bz#1660713
+  ([ESXi][RHEL8.0]Enable cloud-init by default to change the systemd unit file vmtoolsd.service)
 
 * Tue Oct 16 2018 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-1
 - Rebase to 10.3.0 [bz#1626578]
