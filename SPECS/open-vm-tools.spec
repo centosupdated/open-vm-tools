@@ -20,15 +20,15 @@
 
 %global _hardened_build 1
 %global majorversion    10.3
-%global minorversion    0
-%global toolsbuild      8931395
+%global minorversion    10
+%global toolsbuild      12406962
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}.1
+Release:          2%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -37,18 +37,15 @@ Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{v
 Source1:          %{toolsdaemon}-init.service
 Source2:          %{toolsdaemon}.service
 Source3:          %{vgauthdaemon}.service
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
-Patch0002: 0002-Update-cloud-init-handling.patch
-Patch0003: 0003-hgfsPlugin-crash-fix.patch
-# For bz#1678576 - [ESXi][RHEL7.6] Several files lost Full RELRO
-Patch4: ovt-Fix-RELRO-flag.patch
-# For bz#1772825 - [ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z]
-Patch5: ovt-Fix-memory-leaks-in-vix-tools.patch
-# For bz#1772825 - [ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z]
-Patch6: ovt-End-VGAuth-impersonation-in-the.patch
-# For bz#1772825 - [ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z]
-Patch7: ovt-Fix-leaks-in-ListAliases-and.patch
+Patch0002: 0002-Fix-RELRO-flag.patch
+# For bz#1760625 - [ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream
+Patch3: ovt-Fix-memory-leaks-in-vix-tools-plugin.patch
+# For bz#1760625 - [ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream
+Patch4: ovt-End-VGAuth-impersonation-in-the-case-of-error.patch
+# For bz#1760625 - [ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream
+Patch5: ovt-Fix-leaks-in-ListAliases-and-ListMappedAliases-9bc72.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -145,11 +142,9 @@ machines.
 %setup -q -n %{name}-%{version}-%{toolsbuild}
 
 %patch0002 -p1
-%patch0003 -p1
+%patch3 -p1
 %patch4 -p1
 %patch5 -p1
-%patch6 -p1
-%patch7 -p1
 
 %build
 # Required for regenerating configure script when
@@ -338,14 +333,19 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
-* Tue Dec 03 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2.el7_7.1
-- ovt-Fix-memory-leaks-in-vix-tools.patch [bz#1772825]
-- ovt-End-VGAuth-impersonation-in-the.patch [bz#1772825]
-- ovt-Fix-leaks-in-ListAliases-and.patch [bz#1772825]
-- Resolves: bz#1772825
-  ([ESXi][RHEL7.7.z]Need to backport some severe memory leak fixes from upstream [rhel-7.7.z])
+* Mon Nov 04 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-2.el7
+- ovt-Fix-memory-leaks-in-vix-tools-plugin.patch [bz#1760625]
+- ovt-End-VGAuth-impersonation-in-the-case-of-error.patch [bz#1760625]
+- ovt-Fix-leaks-in-ListAliases-and-ListMappedAliases-9bc72.patch [bz#1760625]
+- Resolves: bz#1760625
+  ([ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream)
 
-* Wed Mar 13 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2.el7
+* Thu Aug 22 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-1
+- Rebase to 10.3.10 [bz#1725187]
+- Resolves: bz#1725187
+  ([ESXi][RHEL7.8 ]Rebase open-vm-tools to 10.3.10)
+
+* Wed Mar 13 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.0-2
 - ovt-Enable-cloud-init-by-default-to-change-the-systemd-u.patch [bz#1662278]
 - ovt-Fix-RELRO-flag.patch [bz#1678576]
 - Resolves: bz#1662278
@@ -362,11 +362,6 @@ fi
 - ovt-Workaround-for-false-negative-result-when-detecting.patch [bz#1601559]
 - Resolves: bz#1601559
   ([ESXi][RHEL7.6] Include new open-vm-tools patches for cloud-init to work with python-2)
-
-* Mon May 14 2018 Miroslav Rezanina <mrezanin@redhat.com> - 10.2.5-2
-- Updated RHEL version
-- Resolves: bz#1527233
-  ([ESXi][RHEL7.5]Rebase open-vm-tools to 10.2.5)
 
 * Wed May 09 2018 Ravindra Kumar <ravindrakumar@vmware.com> - 10.2.5-2
 - Use tirpc for Fedora 28 onwards.

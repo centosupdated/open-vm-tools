@@ -1,15 +1,15 @@
-From 6c240f1d7c3e348af0aa95d5dfba08e95601fcc8 Mon Sep 17 00:00:00 2001
+From b80da5a181c50c3aae682166f8f39b2cf3fdec80 Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
-Date: Fri, 15 Nov 2019 14:49:07 +0100
-Subject: [PATCH 2/3] End VGAuth impersonation in the
+Date: Fri, 25 Oct 2019 15:34:04 +0200
+Subject: [PATCH 2/3] End VGAuth impersonation in the case of error.
 
 RH-Author: Cathy Avery <cavery@redhat.com>
-Message-id: <20191115144908.7669-3-cavery@redhat.com>
-Patchwork-id: 92390
-O-Subject: [RHEL7.7.z open-vm-tools PATCH 2/3] End VGAuth impersonation in the case of error.
-Bugzilla: 1772825
+Message-id: <20191025153405.10241-3-cavery@redhat.com>
+Patchwork-id: 91966
+O-Subject: [RHEL7.8 open-vm-tools PATCH v2 2/3] End VGAuth impersonation in the case of error.
+Bugzilla: 1760625
 RH-Acked-by: Vitaly Kuznetsov <vkuznets@redhat.com>
-RH-Acked-by: Eduardo Otubo <otubo@redhat.com>
+RH-Acked-by: Miroslav Rezanina <mrezanin@redhat.com>
 
 commit 7b874f37f970aab2adddb063a8363594f47abf70
 Author: Oliver Kurth <okurth@vmware.com>
@@ -33,10 +33,10 @@ Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
  1 file changed, 23 insertions(+), 2 deletions(-)
 
 diff --git a/services/plugins/vix/vixTools.c b/services/plugins/vix/vixTools.c
-index 7ed9f43..3d327e4 100644
+index 4436944..00b40b1 100644
 --- a/services/plugins/vix/vixTools.c
 +++ b/services/plugins/vix/vixTools.c
-@@ -11392,6 +11392,7 @@ GuestAuthPasswordAuthenticateImpersonate(
+@@ -11550,6 +11550,7 @@ GuestAuthPasswordAuthenticateImpersonate(
     VGAuthError vgErr;
     VGAuthUserHandle *newHandle = NULL;
     VGAuthExtraParams extraParams[1];
@@ -44,7 +44,7 @@ index 7ed9f43..3d327e4 100644
  
     extraParams[0].name = VGAUTH_PARAM_LOAD_USER_PROFILE;
     extraParams[0].value = VGAUTH_PARAM_VALUE_TRUE;
-@@ -11427,6 +11428,8 @@ GuestAuthPasswordAuthenticateImpersonate(
+@@ -11585,6 +11586,8 @@ GuestAuthPasswordAuthenticateImpersonate(
        goto done;
     }
  
@@ -53,7 +53,7 @@ index 7ed9f43..3d327e4 100644
  #ifdef _WIN32
     // this is making a copy of the token, be sure to close it
     vgErr = VGAuth_UserHandleAccessToken(ctx, newHandle, userToken);
-@@ -11446,6 +11449,10 @@ done:
+@@ -11604,6 +11607,10 @@ done:
     Util_ZeroFreeString(password);
  
     if (VIX_OK != err) {
@@ -64,7 +64,7 @@ index 7ed9f43..3d327e4 100644
        VGAuth_UserHandleFree(newHandle);
        newHandle = NULL;
     }
-@@ -11480,12 +11487,13 @@ GuestAuthSAMLAuthenticateAndImpersonate(
+@@ -11638,12 +11645,13 @@ GuestAuthSAMLAuthenticateAndImpersonate(
  {
  #if SUPPORT_VGAUTH
     VixError err;
@@ -80,7 +80,7 @@ index 7ed9f43..3d327e4 100644
  
     extraParams[0].name = VGAUTH_PARAM_LOAD_USER_PROFILE;
     extraParams[0].value = VGAUTH_PARAM_VALUE_TRUE;
-@@ -11577,6 +11585,8 @@ impersonate:
+@@ -11735,6 +11743,8 @@ impersonate:
        goto done;
     }
  
@@ -89,7 +89,7 @@ index 7ed9f43..3d327e4 100644
  #ifdef _WIN32
     // this is making a copy of the token, be sure to close it
     vgErr = VGAuth_UserHandleAccessToken(ctx, newHandle, userToken);
-@@ -11592,6 +11602,17 @@ impersonate:
+@@ -11750,6 +11760,17 @@ impersonate:
     err = VIX_OK;
  
  done:

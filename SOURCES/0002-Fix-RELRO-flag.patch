@@ -1,7 +1,7 @@
-From 0e4b153006ee5a88e1a60ff8e13b954bc88692ff Mon Sep 17 00:00:00 2001
+From 7c204ac55d3e4e86b7ebaf3e83b18da565e2a384 Mon Sep 17 00:00:00 2001
 From: Miroslav Rezanina <mrezanin@redhat.com>
 Date: Fri, 1 Mar 2019 09:46:11 +0100
-Subject: [PATCH 2/2] Fix RELRO flag
+Subject: Fix RELRO flag
 
 RH-Author: Miroslav Rezanina <mrezanin@redhat.com>
 Message-id: <1551433571-31547-1-git-send-email-mrezanin@redhat.com>
@@ -23,19 +23,19 @@ This patch ensure proper hardening is used and files have full RELRO flag.
 Signed-off-by: Miroslav Rezanina <mreznanin@redhat.com>
 Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
 ---
- configure.ac             | 2 +-
- libDeployPkg/Makefile.am | 2 +-
- libguestlib/Makefile.am  | 2 +-
- libhgfs/Makefile.am      | 2 +-
- libvmtools/Makefile.am   | 2 +-
- vgauth/lib/Makefile.am   | 2 +-
+ open-vm-tools/configure.ac             | 2 +-
+ open-vm-tools/libDeployPkg/Makefile.am | 2 +-
+ open-vm-tools/libguestlib/Makefile.am  | 2 +-
+ open-vm-tools/libhgfs/Makefile.am      | 2 +-
+ open-vm-tools/libvmtools/Makefile.am   | 2 +-
+ open-vm-tools/vgauth/lib/Makefile.am   | 2 +-
  6 files changed, 6 insertions(+), 6 deletions(-)
 
 diff --git a/configure.ac b/configure.ac
-index 72dc4ff..82e2bc6 100644
+index fe671ce..eaff8c9 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -1526,7 +1526,7 @@ VMTOOLS_LIBS="$BUILDDIR/libvmtools/libvmtools.la $GLIB2_LIBS"
+@@ -1523,7 +1523,7 @@ VMTOOLS_LIBS="$BUILDDIR/libvmtools/libvmtools.la $GLIB2_LIBS"
  VMTOOLS_CPPFLAGS="-DVMTOOLS_USE_GLIB $GLIB2_CPPFLAGS"
  
  PLUGIN_CPPFLAGS="$VMTOOLS_CPPFLAGS $PLUGIN_CPPFLAGS"
