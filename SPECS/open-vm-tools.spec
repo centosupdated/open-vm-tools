@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}
+Release:          2%{?dist}.1
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -37,7 +37,7 @@ Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{v
 Source1:          %{toolsdaemon}-init.service
 Source2:          %{toolsdaemon}.service
 Source3:          %{vgauthdaemon}.service
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
 # For bz#1760625 - [ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream
@@ -46,6 +46,8 @@ Patch3: ovt-Fix-memory-leaks-in-vix-tools-plugin.patch
 Patch4: ovt-End-VGAuth-impersonation-in-the-case-of-error.patch
 # For bz#1760625 - [ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream
 Patch5: ovt-Fix-leaks-in-ListAliases-and-ListMappedAliases-9bc72.patch
+# For bz#1812934 - [ESXi] [open-vm-tools] Snapshot of the RHEL7 guest on the VMWare ESXi hypervisor failed due to a deadlock condition of the 'vmtoolsd' task [rhel-7.8.z]
+Patch6: ovt-Avoid-freezing-mount-points-for-same-device.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -145,6 +147,7 @@ machines.
 %patch3 -p1
 %patch4 -p1
 %patch5 -p1
+%patch6 -p1
 
 %build
 # Required for regenerating configure script when
@@ -208,12 +211,6 @@ install -p -m 644 -D %{SOURCE3} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
 # upstream
 
 %post
-if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
-   mkdir -p %{_sysconfdir}/vmware-tools/GuestProxyData/server
-   mkdir -p -m 0700 %{_sysconfdir}/vmware-tools/GuestProxyData/trusted
-   %{_bindir}/vmware-guestproxycerttool -g &> /dev/null || /bin/true
-fi
-
 # Setup mount point for Shared Folders
 # NOTE: Use systemd-detect-virt to detect VMware platform because
 #       vmware-checkvm might misbehave on non-VMware platforms.
@@ -252,6 +249,9 @@ if [ "$1" = "0" -a                                       \
       umount /mnt/hgfs &> /dev/null || /bin/true
       rmdir /mnt/hgfs &> /dev/null || /bin/true
    fi
+
+   # Cleanup GuestProxy certs
+   %{_bindir}/vmware-guestproxycerttool -e &> /dev/null || /bin/true
 fi
 
 %postun
@@ -259,10 +259,6 @@ fi
 %systemd_postun_with_restart %{toolsdaemon}-init.service
 %systemd_postun_with_restart %{toolsdaemon}.service
 %systemd_postun_with_restart %{vgauthdaemon}.service
-# Cleanup GuestProxy certs if open-vm-tools is being uninstalled
-if [ "$1" = "0" ]; then
-   rm -rf %{_sysconfdir}/vmware-tools/GuestProxyData &> /dev/null || /bin/true
-fi
 
 %post devel -p /sbin/ldconfig
 
@@ -333,6 +329,14 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Mar 31 2020 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-2.el7_8.1
+- ovt-Avoid-freezing-mount-points-for-same-device.patch [bz#1812934]
+- ovt-Implement-the-https-pagure.io-packaging-committee-is.patch [bz#1813913]
+- Resolves: bz#1812934
+  ([ESXi] [open-vm-tools] Snapshot of the RHEL7 guest on the VMWare ESXi hypervisor failed due to a deadlock condition of the 'vmtoolsd' task [rhel-7.8.z])
+- Resolves: bz#1813913
+  ([ESXi][RHEL7.3]open-vm-tools SSL/TLS certificates needs to be unique per instance or install but this value is created at install-time and not during the first run. [rhel-7.8.z])
+
 * Mon Nov 04 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-2.el7
 - ovt-Fix-memory-leaks-in-vix-tools-plugin.patch [bz#1760625]
 - ovt-End-VGAuth-impersonation-in-the-case-of-error.patch [bz#1760625]
