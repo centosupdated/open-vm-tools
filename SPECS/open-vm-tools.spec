@@ -19,27 +19,35 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    10.3
-%global minorversion    10
-%global toolsbuild      12406962
+%global majorversion    11.0
+%global minorversion    5
+%global toolsbuild      15389592
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          1%{?dist}
+Release:          3%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
 URL:              https://github.com/vmware/%{name}
 Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{version}/%{name}-%{version}-%{toolsbuild}.tar.gz
-Source1:          %{toolsdaemon}-init.service
-Source2:          %{toolsdaemon}.service
-Source3:          %{vgauthdaemon}.service
+Source1:          %{toolsdaemon}.service
+Source2:          %{vgauthdaemon}.service
+Source3:          run-vmblock\x2dfuse.mount
+Source4:          open-vm-tools.conf
+
 ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
+# For bz#1809753 - [ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch
+Patch3: ovt-add-appinfo-plugin.patch
+# For bz#1818109 - [ESXi][RHEL7.9]open-vm-tools coverity scan issue
+Patch4: ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch
+# For bz#1818109 - [ESXi][RHEL7.9]open-vm-tools coverity scan issue
+Patch5: ovt-Update-copyright-to-reflect-previous-change.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -67,13 +75,7 @@ BuildRequires:    libXtst-devel
 BuildRequires:    openssl-devel
 BuildRequires:    pam-devel
 BuildRequires:    procps-devel
-%if 0%{?fedora} >= 28
-BuildRequires:    rpcgen
-%endif
 BuildRequires:    systemd
-%if 0%{?fedora} >= 28
-BuildRequires:    libtirpc-devel
-%endif
 BuildRequires:    xmlsec1-openssl-devel
 
 Requires:         coreutils
@@ -90,6 +92,9 @@ Requires:         which
 # xmlsec1-openssl needs to be added explicitly
 Requires:         xmlsec1-openssl
 
+# For proper install/uninstall
+Requires(post):   /sbin/ldconfig
+Requires(postun): /sbin/ldconfig 
 # open-vm-tools >= 10.0.0 do not require open-vm-tools-deploypkg
 # provided by VMware. That functionality is now available as part
 # of open-vm-tools package itself.
@@ -133,35 +138,28 @@ useful for verifying the functioning of %{name} in VMware virtual
 machines.
 
 %prep
-%setup -q -n %{name}-%{version}-%{toolsbuild}
-
-%patch0002 -p1
+%autosetup -p2 -n %{name}-%{version}-%{toolsbuild}
 
 %build
 # Required for regenerating configure script when
 # configure.ac get modified
-autoreconf -i
-autoconf
+autoreconf -vif
 
-%if 0%{?fedora} >= 28
-%global usetirpc with-tirpc
-%else
 %global usetirpc without-tirpc
-%endif
 
 %configure \
     --without-kernel-modules \
     --enable-xmlsec1 \
     --enable-resolutionkms \
-    --%{usetirpc} \
+    --without-tirpc \
     --disable-static
 
 sed -i -e 's! -shared ! -Wl,--as-needed\0!g' libtool
-make %{?_smp_mflags}
+%make_build
 
 %install
 export DONT_STRIP=1
-make install DESTDIR=%{buildroot}
+%make_install
 
 # Remove exec bit from config files
 chmod a-x %{buildroot}%{_sysconfdir}/pam.d/*
@@ -189,9 +187,10 @@ rm -fr %{buildroot}%{_sbindir} %{buildroot}/sbin/mount.vmhgfs
 mv %{buildroot}%{_sysconfdir}/vmware-tools/vm-support %{buildroot}%{_bindir}
 
 # Systemd unit files
-install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}-init.service
-install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
-install -p -m 644 -D %{SOURCE3} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
+install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
+install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
+install -p -m 644 -D '%{SOURCE3}' %{buildroot}%{_unitdir}/run-vmblock\\x2dfuse.mount
+install -p -m 644 -D %{SOURCE4} %{buildroot}/usr/lib/modules-load.d/open-vm-tools.conf
 
 
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
@@ -199,12 +198,7 @@ install -p -m 644 -D %{SOURCE3} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
 # upstream
 
 %post
-if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
-   mkdir -p %{_sysconfdir}/vmware-tools/GuestProxyData/server
-   mkdir -p -m 0700 %{_sysconfdir}/vmware-tools/GuestProxyData/trusted
-   %{_bindir}/vmware-guestproxycerttool -g &> /dev/null || /bin/true
-fi
-
+/sbin/ldconfig
 # Setup mount point for Shared Folders
 # NOTE: Use systemd-detect-virt to detect VMware platform because
 #       vmware-checkvm might misbehave on non-VMware platforms.
@@ -217,13 +211,25 @@ if [ -f %{_bindir}/vmware-checkvm -a                     \
    mkdir -p /mnt/hgfs
 fi
 
-/sbin/ldconfig
-%systemd_post %{toolsdaemon}-init.service
+if [ "$1" = "2" ]; then
+   # Cleanup GuestProxy certs, relevant for upgrades only
+   if [ -f %{_bindir}/vmware-guestproxycerttool ]; then
+      %{_bindir}/vmware-guestproxycerttool -e &> /dev/null || /bin/true
+   fi
+   if [ -d /etc/vmware-tools/GuestProxyData ]; then
+      rm -rf /etc/vmware-tools/GuestProxyData &> /dev/null || /bin/true
+   fi
+
+   # Cleanup vmtoolsd-init.service in case of upgrades
+   %{_bindir}/systemctl disable %{toolsdaemon}-init.service &> /dev/null || /bin/true
+fi
 %systemd_post %{vgauthdaemon}.service
 %systemd_post %{toolsdaemon}.service
 
+%post desktop
+%systemd_post run-vmblock\x2dfuse.mount
+
 %preun
-%systemd_preun %{toolsdaemon}-init.service
 %systemd_preun %{toolsdaemon}.service
 %systemd_preun %{vgauthdaemon}.service
 
@@ -245,22 +251,18 @@ if [ "$1" = "0" -a                                       \
    fi
 fi
 
+%preun desktop
+%systemd_preun run-vmblock\x2dfuse.mount
+
 %postun
 /sbin/ldconfig
-%systemd_postun_with_restart %{toolsdaemon}-init.service
 %systemd_postun_with_restart %{toolsdaemon}.service
 %systemd_postun_with_restart %{vgauthdaemon}.service
-# Cleanup GuestProxy certs if open-vm-tools is being uninstalled
-if [ "$1" = "0" ]; then
-   rm -rf %{_sysconfdir}/vmware-tools/GuestProxyData &> /dev/null || /bin/true
-fi
 
-%post devel -p /sbin/ldconfig
-
-%postun devel -p /sbin/ldconfig
+%postun desktop
+%systemd_postun run-vmblock\x2dfuse.mount
 
 %files
-%{!?_licensedir:%global license %%doc}
 %license COPYING
 %doc AUTHORS ChangeLog NEWS README
 %config(noreplace) %{_sysconfdir}/pam.d/*
@@ -268,6 +270,8 @@ fi
 %dir %{_sysconfdir}/vmware-tools/vgauth
 %dir %{_sysconfdir}/vmware-tools/vgauth/schemas
 %config(noreplace) %{_sysconfdir}/vmware-tools/*.conf
+# Don't expect users to modify example tools.conf file
+%config %{_sysconfdir}/vmware-tools/tools.conf.example
 # Don't expect users to modify VGAuth schema files
 %config %{_sysconfdir}/vmware-tools/vgauth/schemas/*
 %{_sysconfdir}/vmware-tools/*-vm-default
@@ -278,7 +282,6 @@ fi
 %{_bindir}/vmhgfs-fuse
 %{_bindir}/vmtoolsd
 %{_bindir}/vmware-checkvm
-%{_bindir}/vmware-guestproxycerttool
 %{_bindir}/vmware-hgfsclient
 %{_bindir}/vmware-namespace-cmd
 %{_bindir}/vmware-rpctool
@@ -298,9 +301,10 @@ fi
 %{_libdir}/%{name}/plugins/vmsvc/*.so
 %{_datadir}/%{name}/
 %{_udevrulesdir}/99-vmware-scsi-udev.rules
-%{_unitdir}/%{toolsdaemon}-init.service
 %{_unitdir}/%{toolsdaemon}.service
 %{_unitdir}/%{vgauthdaemon}.service
+%{_unitdir}/run-vmblock\x2dfuse.mount
+/usr/lib/modules-load.d/open-vm-tools.conf
 
 %files desktop
 %{_sysconfdir}/xdg/autostart/*.desktop
@@ -324,6 +328,32 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Apr 07 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7
+- ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch [bz#1818109]
+- ovt-Update-copyright-to-reflect-previous-change.patch [bz#1818109]
+- Resolves: bz#1818109
+  ([ESXi][RHEL7.9]open-vm-tools coverity scan issue)
+
+* Thu Apr 02 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-2.el7
+- ovt-Fix-ldconfig-call.patch [bz#1815549]
+- ovt-add-appinfo-plugin.patch [bz#1809753]
+- Resolves: bz#1809753
+  ([ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch)
+- Resolves: bz#1815549
+  ([ESXi][RHEL7.9]open-vm-tools reports line 1: ?ldconfig: command not found during system installation)
+
+* Tue Mar 17 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-1
+- Rebase to 11.0.5 [bz#1806675]
+- Resolves: bz#1806675
+ ([ESXi][RHEL7.9]Rebase open-vm-tools to 11.0.5 for RHEL 7.9)
+
+* Mon Nov 04 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-2
+- ovt-Fix-memory-leaks-in-vix-tools-plugin.patch [bz#1760625]
+- ovt-End-VGAuth-impersonation-in-the-case-of-error.patch [bz#1760625]
+- ovt-Fix-leaks-in-ListAliases-and-ListMappedAliases-9bc72.patch [bz#1760625]
+- Resolves: bz#1760625
+  ([ESXi][RHEL7.8]Need to backport some severe memory leak fixes from upstream)
+
 * Thu Aug 22 2019 Miroslav Rezanina <mrezanin@redhat.com> - 10.3.10-1
 - Rebase to 10.3.10 [bz#1725187]
 - Resolves: bz#1725187
