@@ -19,16 +19,16 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    11.0
+%global majorversion    11.1
 %global minorversion    0
-%global toolsbuild      14549434
+%global toolsbuild      16036546
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          4%{?dist}
+Release:          1%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -36,19 +36,12 @@ URL:              https://github.com/vmware/%{name}
 Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{version}/%{name}-%{version}-%{toolsbuild}.tar.gz
 Source1:          %{toolsdaemon}.service
 Source2:          %{vgauthdaemon}.service
+Source3:          run-vmblock\x2dfuse.mount
+Source4:          open-vm-tools.conf
+Source5:          vmtoolsd.pam
+
 ExclusiveArch:    x86_64
 
-Patch0002: 0002-Fix-leaks-in-ListAliases-and-ListMappedAliases.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch3: ovt-Address-Coverity-issues-reported-in-bora-lib-file-fi.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch4: ovt-Fix-a-potential-NULL-pointer-dereference-in-the-vmba.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch5: ovt-Address-two-Coverity-reported-issues-in-hostinfoPosi.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch6: ovt-Fix-a-resource-leak-issue-in-deployPkg.patch
-# For bz#1800812 - [ESXi][RHEL8]Log spew "[ warning] [guestinfo] GuestInfoGetDiskDevice: Missing disk device name
-Patch7: ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -92,6 +85,7 @@ Requires:         sed
 Requires:         systemd
 Requires:         systemd-libs
 Requires:         tar
+Requires:         util-linux
 Requires:         which
 # xmlsec1-openssl needs to be added explicitly
 Requires:         xmlsec1-openssl
@@ -117,6 +111,22 @@ Requires:         %{name}%{?_isa} = %{version}-%{release}
 This package contains only the user-space programs and libraries of
 %{name} that are essential for improved user experience of VMware virtual
 machines.
+
+%package          sdmp
+Summary:          Service Discovery components for Open Virtual Machine Tools
+Group:            Development/Libraries
+Requires:         %{name}%{?_isa} = %{version}-%{release}
+Requires:         coreutils
+Requires:         gawk
+Requires:         glibc-common
+Requires:         grep
+Requires:         net-tools
+Requires:         procps
+
+%description      sdmp
+This package contains only the user-space programs and utility scripts of
+%{name} that are essential for performing service discovery in VMware virtual
+machines by vRealize Operations Service Discovery Management Pack.
 
 %package          devel
 Summary:          Development libraries for Open Virtual Machine Tools
@@ -152,6 +162,7 @@ autoreconf -vif
     --without-kernel-modules \
     --enable-xmlsec1 \
     --enable-resolutionkms \
+    --enable-servicediscovery \
     --%{usetirpc} \
     --disable-static
 
@@ -184,12 +195,12 @@ rm -f docs/api/build/html/FreeSans.ttf
 # Remove mount.vmhgfs & symlink
 rm -fr %{buildroot}%{_sbindir} %{buildroot}/sbin/mount.vmhgfs
 
-# Move vm-support to /usr/bin
-mv %{buildroot}%{_sysconfdir}/vmware-tools/vm-support %{buildroot}%{_bindir}
-
 # Systemd unit files
 install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
 install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
+install -p -m 644 -D '%{SOURCE3}' %{buildroot}%{_unitdir}/run-vmblock\\x2dfuse.mount
+install -p -m 644 -D %{SOURCE4} %{buildroot}%{_modulesloaddir}/open-vm-tools.conf
+install -p -m 644 -D %{SOURCE5} %{buildroot}%{_sysconfdir}/pam.d/vmtoolsd
 
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
 # the font file. We can add %%check secion once 'make check' is fixed
@@ -221,10 +232,17 @@ if [ "$1" = "2" ]; then
    # Cleanup vmtoolsd-init.service in case of upgrades
    %{_bindir}/systemctl disable %{toolsdaemon}-init.service &> /dev/null || /bin/true
 fi
-
-
 %systemd_post %{vgauthdaemon}.service
 %systemd_post %{toolsdaemon}.service
+
+%post desktop
+%systemd_post run-vmblock\x2dfuse.mount
+
+%post sdmp
+# Load the newly installed or upgraded SDMP plugin
+if %{_bindir}/systemctl is-active %{toolsdaemon}.service &> /dev/null; then
+   %{_bindir}/systemctl restart %{toolsdaemon}.service &> /dev/null || /bin/true
+fi
 
 %preun
 %systemd_preun %{toolsdaemon}.service
@@ -248,10 +266,23 @@ if [ "$1" = "0" -a                                       \
    fi
 fi
 
+%preun desktop
+%systemd_preun run-vmblock\x2dfuse.mount
+
 %postun
 %{?ldconfig}
 %systemd_postun_with_restart %{toolsdaemon}.service
 %systemd_postun_with_restart %{vgauthdaemon}.service
+
+%postun desktop
+%systemd_postun run-vmblock\x2dfuse.mount
+
+%postun sdmp
+# In case of uninstall, unload the uninstalled SDMP plugin
+if [ "$1" = "0" ] &&                                       \
+   %{_bindir}/systemctl is-active %{toolsdaemon}.service &> /dev/null; then
+   %{_bindir}/systemctl restart %{toolsdaemon}.service &> /dev/null || /bin/true
+fi
 
 %files
 %license COPYING
@@ -289,18 +320,32 @@ fi
 %dir %{_libdir}/%{name}/plugins/common
 %{_libdir}/%{name}/plugins/common/*.so
 %dir %{_libdir}/%{name}/plugins/vmsvc
-%{_libdir}/%{name}/plugins/vmsvc/*.so
+%{_libdir}/%{name}/plugins/vmsvc/libappInfo.so
+%{_libdir}/%{name}/plugins/vmsvc/libdeployPkgPlugin.so
+%{_libdir}/%{name}/plugins/vmsvc/libguestInfo.so
+%{_libdir}/%{name}/plugins/vmsvc/libpowerOps.so
+%{_libdir}/%{name}/plugins/vmsvc/libresolutionKMS.so
+%{_libdir}/%{name}/plugins/vmsvc/libtimeSync.so
+%{_libdir}/%{name}/plugins/vmsvc/libvmbackup.so
+
 %{_datadir}/%{name}/
 %{_udevrulesdir}/99-vmware-scsi-udev.rules
 %{_unitdir}/%{toolsdaemon}.service
 %{_unitdir}/%{vgauthdaemon}.service
+%{_unitdir}/run-vmblock\x2dfuse.mount
+%{_modulesloaddir}/open-vm-tools.conf
+
 
 %files desktop
 %{_sysconfdir}/xdg/autostart/*.desktop
 %{_bindir}/vmware-user
-%{_bindir}/vmware-user-suid-wrapper
+%attr(4755,-,-) %{_bindir}/vmware-user-suid-wrapper
 %{_bindir}/vmware-vmblock-fuse
 %{_libdir}/%{name}/plugins/vmusr/
+
+%files sdmp
+%{_libdir}/%{name}/plugins/vmsvc/libserviceDiscovery.so
+%{_libdir}/%{name}/serviceDiscovery
 
 %files devel
 %doc docs/api/build/*
@@ -317,6 +362,21 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue May 26 2020 Mirosalv Rezanina <mrezanin@redhat.com> - 11.1.0-1.el8
+- Rebase to 11.1.0 [bz#1806677]
+- Added open-vm-tools-sdmp package [bz#1833157)
+- Resolves: bz#1806677
+  ([ESXi][RHEL8]Rebase open-vm-tools to 11.1.0 for RHEL 8.3)
+- Resolves: bz#1833157
+  ([ESXi][RHEL8]Add new open-vm-tools-sdmp package for RHEL 8.3)
+
+* Tue Apr 21 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el8
+- [ESXi][RHEL8.2.1]open-vm-tools add appinfo plugin patch
+- [ESXi][RHEL8.2.1]open-vm-tools coverity scan issue
+
+* Wed Apr 08 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-1.el8
+- Rebase to 11.0.5
+
 * Tue Feb 18 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-4.el8
 - ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch [bz#1800812]
 - Resolves: bz#1800812
@@ -329,9 +389,6 @@ fi
 - ovt-Fix-a-resource-leak-issue-in-deployPkg.patch [bz#1769881]
 - Resolves: bz#1769881
   ([ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package)
-
-* Tue Oct 15 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-2.el8
-- Add missing gating tests
 
 * Mon Oct 14 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-1.el8
 - Rebase to 11.0.0 [bz#1754658]
