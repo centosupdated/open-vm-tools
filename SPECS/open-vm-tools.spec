@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          1%{?dist}
+Release:          2%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -120,7 +120,7 @@ Requires:         coreutils
 Requires:         gawk
 Requires:         glibc-common
 Requires:         grep
-Requires:         net-tools
+Requires:         iproute
 Requires:         procps
 
 %description      sdmp
@@ -362,6 +362,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Jul 02 2020 Miroslav Rezanina <mrezanin@redaht.com> - 11.1.0-2.el8
+- Remove net-tools dependency [bz#1849459]
+- Resolves: bz#1849459
+  ([ESXi][RHEL8]Incorporate SDMP related fixes and removal of net-tools dependency)
+
 * Tue May 26 2020 Mirosalv Rezanina <mrezanin@redhat.com> - 11.1.0-1.el8
 - Rebase to 11.1.0 [bz#1806677]
 - Added open-vm-tools-sdmp package [bz#1833157)
