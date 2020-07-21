@@ -1,8 +1,7 @@
-From 6c6daa468c9a1ad1ad4d5bf727008d029d009a50 Mon Sep 17 00:00:00 2001
+From 9beab82cd41a79babaeef46129a88b9a8d7e120f Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Tue, 3 Dec 2019 14:30:48 +0100
-Subject: [PATCH 2/4] Fix a potential NULL pointer dereference in the vmbackup
- plugin.
+Subject: Fix a potential NULL pointer dereference in the vmbackup plugin.
 
 RH-Author: Cathy Avery <cavery@redhat.com>
 Message-id: <20191203143050.23065-3-cavery@redhat.com>

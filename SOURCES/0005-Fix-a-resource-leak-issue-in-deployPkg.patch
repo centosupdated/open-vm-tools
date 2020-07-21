@@ -1,7 +1,7 @@
-From acf9aa0dce71106f3603398a7b6984ff91dd0eda Mon Sep 17 00:00:00 2001
+From 9357c2476eb74a9862ec07d0ede8d933b734e5cc Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Tue, 3 Dec 2019 14:30:50 +0100
-Subject: [PATCH 4/4] Fix a resource leak issue in deployPkg
+Subject: Fix a resource leak issue in deployPkg
 
 RH-Author: Cathy Avery <cavery@redhat.com>
 Message-id: <20191203143050.23065-5-cavery@redhat.com>

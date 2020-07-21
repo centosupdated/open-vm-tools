@@ -1,7 +1,7 @@
-From 6536375aa0f30fe9226ec687d7854d5c2aef5a7d Mon Sep 17 00:00:00 2001
+From 036b206fac64786447e841c7b57941ecbdf84e77 Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Fri, 14 Feb 2020 12:23:09 +0100
-Subject: [PATCH] Rectify a log spew in vmsvc logging (vmware-vmsvc-root.log )
+Subject: Rectify a log spew in vmsvc logging (vmware-vmsvc-root.log )
 
 RH-Author: Cathy Avery <cavery@redhat.com>
 Message-id: <20200214122309.5769-1-cavery@redhat.com>
@@ -39,10 +39,10 @@ Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
  1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/open-vm-tools/services/plugins/guestInfo/diskInfo.c b/open-vm-tools/services/plugins/guestInfo/diskInfo.c
-index a8234a4..c974dbd 100644
+index 878276c..032c092 100644
 --- a/open-vm-tools/services/plugins/guestInfo/diskInfo.c
 +++ b/open-vm-tools/services/plugins/guestInfo/diskInfo.c
-@@ -837,9 +837,9 @@ GuestInfoGetDiskDevice(const char *fsName,
+@@ -846,9 +846,9 @@ GuestInfoGetDiskDevice(const char *fsName,
      */
     for (indx = 0; indx < partEntry->diskDevCnt; indx++) {
        if (partEntry->diskDevNames[indx][0] == '\0') {

@@ -1,7 +1,7 @@
-From 805d013a5604b124177149be4d10384f58eff74b Mon Sep 17 00:00:00 2001
+From 8fbef69f0b3ce6648d594794b945169331ddfa06 Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Tue, 3 Dec 2019 14:30:49 +0100
-Subject: [PATCH 3/4] Address two Coverity-reported issues in hostinfoPosix.c.
+Subject: Address two Coverity-reported issues in hostinfoPosix.c.
 
 RH-Author: Cathy Avery <cavery@redhat.com>
 Message-id: <20191203143050.23065-4-cavery@redhat.com>
@@ -29,10 +29,10 @@ Signed-off-by: Miroslav Rezanina <mrezanin@redhat.com>
  1 file changed, 5 insertions(+), 5 deletions(-)
 
 diff --git a/open-vm-tools/lib/misc/hostinfoPosix.c b/open-vm-tools/lib/misc/hostinfoPosix.c
-index 348a67e..302452e 100644
+index 9d58abe..20cefb5 100644
 --- a/open-vm-tools/lib/misc/hostinfoPosix.c
 +++ b/open-vm-tools/lib/misc/hostinfoPosix.c
-@@ -1127,10 +1127,7 @@ out:
+@@ -1153,10 +1153,7 @@ out:
     if (success) {
        result[nArgs - 1] = DynBuf_Detach(&b);
     } else {
@@ -44,7 +44,7 @@ index 348a67e..302452e 100644
        result = NULL;
     }
  
-@@ -2884,7 +2881,10 @@ Hostinfo_Daemonize(const char *path,             // IN: NUL-terminated UTF-8
+@@ -2916,7 +2913,10 @@ Hostinfo_Daemonize(const char *path,             // IN: NUL-terminated UTF-8
            * with another process attempting to daemonize and unlinking the
            * file it created instead.
            */

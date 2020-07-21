@@ -1,7 +1,7 @@
-From d01520e206cc1e3ae658e8fb168ff3b4494fc1ef Mon Sep 17 00:00:00 2001
+From e1d523d4fdb179e3fd2494d18e813a4e392006e5 Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Tue, 3 Dec 2019 14:30:47 +0100
-Subject: [PATCH 1/4] Address Coverity issues reported in bora/lib/file/file.c.
+Subject: Address Coverity issues reported in bora/lib/file/file.c.
 
 RH-Author: Cathy Avery <cavery@redhat.com>
 Message-id: <20191203143050.23065-2-cavery@redhat.com>

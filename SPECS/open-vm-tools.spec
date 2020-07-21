@@ -20,15 +20,15 @@
 
 %global _hardened_build 1
 %global majorversion    11.0
-%global minorversion    0
-%global toolsbuild      14549434
+%global minorversion    5
+%global toolsbuild      15389592
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          4%{?dist}
+Release:          3%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -36,19 +36,22 @@ URL:              https://github.com/vmware/%{name}
 Source0:          https://github.com/vmware/%{name}/releases/download/stable-%{version}/%{name}-%{version}-%{toolsbuild}.tar.gz
 Source1:          %{toolsdaemon}.service
 Source2:          %{vgauthdaemon}.service
+Source3:          run-vmblock\x2dfuse.mount
+Source4:          open-vm-tools.conf
+
 ExclusiveArch:    x86_64
 
-Patch0002: 0002-Fix-leaks-in-ListAliases-and-ListMappedAliases.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch3: ovt-Address-Coverity-issues-reported-in-bora-lib-file-fi.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch4: ovt-Fix-a-potential-NULL-pointer-dereference-in-the-vmba.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch5: ovt-Address-two-Coverity-reported-issues-in-hostinfoPosi.patch
-# For bz#1769881 - [ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package
-Patch6: ovt-Fix-a-resource-leak-issue-in-deployPkg.patch
-# For bz#1800812 - [ESXi][RHEL8]Log spew "[ warning] [guestinfo] GuestInfoGetDiskDevice: Missing disk device name
-Patch7: ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch
+Patch0002: 0002-Address-Coverity-issues-reported-in-bora-lib-file-fi.patch
+Patch0003: 0003-Fix-a-potential-NULL-pointer-dereference-in-the-vmba.patch
+Patch0004: 0004-Address-two-Coverity-reported-issues-in-hostinfoPosi.patch
+Patch0005: 0005-Fix-a-resource-leak-issue-in-deployPkg.patch
+Patch0006: 0006-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch
+# For bz#1811729 - [ESXi][RHEL8.2.1]open-vm-tools coverity scan issue
+Patch7: ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch
+# For bz#1811729 - [ESXi][RHEL8.2.1]open-vm-tools coverity scan issue
+Patch8: ovt-Update-copyright-to-reflect-previous-change.patch
+# For bz#1809751 - [ESXi][RHEL8.2.1]open-vm-tools add appinfo plugin patch
+Patch9: ovt-add-appinfo-plugin.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -190,6 +193,9 @@ mv %{buildroot}%{_sysconfdir}/vmware-tools/vm-support %{buildroot}%{_bindir}
 # Systemd unit files
 install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
 install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
+install -p -m 644 -D '%{SOURCE3}' %{buildroot}%{_unitdir}/run-vmblock\\x2dfuse.mount
+install -p -m 644 -D %{SOURCE4} %{buildroot}/usr/lib/modules-load.d/open-vm-tools.conf
+
 
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
 # the font file. We can add %%check secion once 'make check' is fixed
@@ -221,10 +227,11 @@ if [ "$1" = "2" ]; then
    # Cleanup vmtoolsd-init.service in case of upgrades
    %{_bindir}/systemctl disable %{toolsdaemon}-init.service &> /dev/null || /bin/true
 fi
-
-
 %systemd_post %{vgauthdaemon}.service
 %systemd_post %{toolsdaemon}.service
+
+%post desktop
+%systemd_post run-vmblock\x2dfuse.mount
 
 %preun
 %systemd_preun %{toolsdaemon}.service
@@ -247,6 +254,9 @@ if [ "$1" = "0" -a                                       \
       rmdir /mnt/hgfs &> /dev/null || /bin/true
    fi
 fi
+
+%preun desktop
+%systemd_preun run-vmblock\x2dfuse.mount
 
 %postun
 %{?ldconfig}
@@ -294,6 +304,9 @@ fi
 %{_udevrulesdir}/99-vmware-scsi-udev.rules
 %{_unitdir}/%{toolsdaemon}.service
 %{_unitdir}/%{vgauthdaemon}.service
+%{_unitdir}/run-vmblock\x2dfuse.mount
+/usr/lib/modules-load.d/open-vm-tools.conf
+
 
 %files desktop
 %{_sysconfdir}/xdg/autostart/*.desktop
@@ -317,6 +330,20 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Apr 21 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el8
+- ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch [bz#1811729]
+- ovt-Update-copyright-to-reflect-previous-change.patch [bz#1811729]
+- ovt-add-appinfo-plugin.patch [bz#1809751]
+- Resolves: bz#1809751
+  ([ESXi][RHEL8.2.1]open-vm-tools add appinfo plugin patch)
+- Resolves: bz#1811729
+  ([ESXi][RHEL8.2.1]open-vm-tools coverity scan issue)
+
+* Wed Apr 08 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-1.el8
+- Rebase to 11.0.5 (bz#1798285)
+- Resolves: bz#1798285
+  ([ESXi][RHEL8.2.1]Rebase open-vm-tools to 11.0.5 for 8.2.1)
+
 * Tue Feb 18 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-4.el8
 - ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch [bz#1800812]
 - Resolves: bz#1800812
@@ -329,9 +356,6 @@ fi
 - ovt-Fix-a-resource-leak-issue-in-deployPkg.patch [bz#1769881]
 - Resolves: bz#1769881
   ([ESXi][RHEL8.2]Important issues found by covscan in "open-vm-tools-11.0.0-2.el8" package)
-
-* Tue Oct 15 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-2.el8
-- Add missing gating tests
 
 * Mon Oct 14 2019 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-1.el8
 - Rebase to 11.0.0 [bz#1754658]
