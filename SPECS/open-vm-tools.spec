@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          3%{?dist}
+Release:          3%{?dist}.1
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -38,8 +38,9 @@ Source1:          %{toolsdaemon}.service
 Source2:          %{vgauthdaemon}.service
 Source3:          run-vmblock\x2dfuse.mount
 Source4:          open-vm-tools.conf
+Source5:          vmtoolsd.pam
 
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
 # For bz#1809753 - [ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch
@@ -191,7 +192,7 @@ install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{toolsdaemon}.service
 install -p -m 644 -D %{SOURCE2} %{buildroot}%{_unitdir}/%{vgauthdaemon}.service
 install -p -m 644 -D '%{SOURCE3}' %{buildroot}%{_unitdir}/run-vmblock\\x2dfuse.mount
 install -p -m 644 -D %{SOURCE4} %{buildroot}/usr/lib/modules-load.d/open-vm-tools.conf
-
+install -p -m 644 -D %{SOURCE5} %{buildroot}%{_sysconfdir}/pam.d/vmtoolsd
 
 # 'make check' in open-vm-tools rebuilds docs and ends up regenerating
 # the font file. We can add %%check secion once 'make check' is fixed
@@ -328,6 +329,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Oct 22 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7_9.1
+- ovt-Updated-PAM-configuration-file-to-follow-configured-.patch [bz#1840309]
+- Resolves: bz#1840309
+  ([ESXi][RHEL7]vmtoolsd authentication issues with ActiveDirectory (AD) [rhel-7.9.z])
+
 * Tue Apr 07 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7
 - ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch [bz#1818109]
 - ovt-Update-copyright-to-reflect-previous-change.patch [bz#1818109]
