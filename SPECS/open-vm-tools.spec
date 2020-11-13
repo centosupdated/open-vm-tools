@@ -19,9 +19,10 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    11.1
-%global minorversion    5
-%global toolsbuild      16724464
+%global majorversion    11.2
+%global minorversion    0
+%global toolsbuild      16938113
+
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
@@ -362,6 +363,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Nov 10 2020 Miroslav Rezanina <mrezanin@redaht.com> - 11.2.0-1.el8
+- Rebase to 11.2.0 [bz#1890831]
+- Resolves: bz#1890831
+  ([ESXi][RHEL8]Rebase open-vm-tools to 11.2.0 for 8.4)
+
 * Wed Sep 30 2020 Miroslav Rezanina <mrezanin@redaht.com> - 11.1.5-1.el8
 - Rebase to 11.1.5 [bz#1870781]
 - Resolves: bz#1870781
