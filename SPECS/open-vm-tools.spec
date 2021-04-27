@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          3%{?dist}.2
+Release:          3%{?dist}.3
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -40,7 +40,7 @@ Source3:          run-vmblock\x2dfuse.mount
 Source4:          open-vm-tools.conf
 Source5:          vmtoolsd.pam
 
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
 # For bz#1809753 - [ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch
@@ -51,6 +51,8 @@ Patch4: ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch
 Patch5: ovt-Update-copyright-to-reflect-previous-change.patch
 # For bz#1911853 - [ESXi][RHEL7.9][ warning] [guestinfo] GuestInfoGetDiskDevice: Missing disk device name; VMDK mapping unavailable for "/", fsName: "/dev/sda2"
 Patch6: ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch
+# For bz#1937420 - [ESXi][RHEL7.9] Memory leak in vmtoolsd when disable-query-diskinfo is set to false [rhel-7.9.z]
+Patch7: ovt-Fix-memory-leaks-in-guestInfo-diskInfo.c.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -331,6 +333,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Apr 06 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7_9.3
+- ovt-Fix-memory-leaks-in-guestInfo-diskInfo.c.patch [bz#1937420]
+- Resolves: bz#1937420
+  ([ESXi][RHEL7.9] Memory leak in vmtoolsd when disable-query-diskinfo is set to false [rhel-7.9.z])
+
 * Tue Feb 16 2021 Jon Maloy <jmaloy@redhat.com> - 11.0.5-3.el7_9.2
 - ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch [bz#1911853]
 - Resolves: bz#1911853
