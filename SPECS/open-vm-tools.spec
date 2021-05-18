@@ -1,5 +1,5 @@
 ################################################################################
-### Copyright 2013-18 VMware, Inc.  All rights reserved.
+### Copyright 2013-2020 VMware, Inc.  All rights reserved.
 ###
 ### RPM SPEC file for building open-vm-tools packages.
 ###
@@ -19,9 +19,10 @@
 ################################################################################
 
 %global _hardened_build 1
-%global majorversion    11.1
+%global majorversion    11.2
 %global minorversion    0
-%global toolsbuild      16036546
+%global toolsbuild      16938113
+
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
@@ -42,6 +43,8 @@ Source5:          vmtoolsd.pam
 
 ExclusiveArch:    x86_64
 
+# For bz#1896804 - [ESXi][open-vm-tools] Coverity detected important defects in open-vm-tools-11.2.0 rebase
+Patch1: ovt-Fix-memory-leaks.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -362,6 +365,21 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Tue Dec 01 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.2.0-2.el8
+- ovt-Fix-memory-leaks.patch [bz#1896804]
+- Resolves: bz#1896804
+  ([ESXi][open-vm-tools] Coverity detected important defects in open-vm-tools-11.2.0 rebase)
+
+* Tue Nov 10 2020 Miroslav Rezanina <mrezanin@redaht.com> - 11.2.0-1.el8
+- Rebase to 11.2.0 [bz#1890831]
+- Resolves: bz#1890831
+  ([ESXi][RHEL8]Rebase open-vm-tools to 11.2.0 for 8.4)
+
+* Wed Sep 30 2020 Miroslav Rezanina <mrezanin@redaht.com> - 11.1.5-1.el8
+- Rebase to 11.1.5 [bz#1870781]
+- Resolves: bz#1870781
+  ([ESXi][RHEL8]Rebase open-vm-tools to 11.1.5 for 8.4)
+
 * Thu Jul 02 2020 Miroslav Rezanina <mrezanin@redaht.com> - 11.1.0-2.el8
 - Remove net-tools dependency [bz#1849459]
 - Resolves: bz#1849459
@@ -376,11 +394,18 @@ fi
   ([ESXi][RHEL8]Add new open-vm-tools-sdmp package for RHEL 8.3)
 
 * Tue Apr 21 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el8
-- [ESXi][RHEL8.2.1]open-vm-tools add appinfo plugin patch
-- [ESXi][RHEL8.2.1]open-vm-tools coverity scan issue
+- ovt-Fix-a-trivial-memory-leak-in-namespacetool.c.patch [bz#1811729]
+- ovt-Update-copyright-to-reflect-previous-change.patch [bz#1811729]
+- ovt-add-appinfo-plugin.patch [bz#1809751]
+- Resolves: bz#1809751
+  ([ESXi][RHEL8.2.1]open-vm-tools add appinfo plugin patch)
+- Resolves: bz#1811729
+  ([ESXi][RHEL8.2.1]open-vm-tools coverity scan issue)
 
 * Wed Apr 08 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-1.el8
-- Rebase to 11.0.5
+- Rebase to 11.0.5 (bz#1798285)
+- Resolves: bz#1798285
+  ([ESXi][RHEL8.2.1]Rebase open-vm-tools to 11.0.5 for 8.2.1)
 
 * Tue Feb 18 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.0-4.el8
 - ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch [bz#1800812]
