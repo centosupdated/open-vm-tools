@@ -20,8 +20,8 @@
 
 %global _hardened_build 1
 %global majorversion    11.3
-%global minorversion    0
-%global toolsbuild      18090558
+%global minorversion    5
+%global toolsbuild      18557794
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
@@ -389,6 +389,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Mon Oct 18 2021 Miroslav Rezanian <mrezanin@redhat.com> - 11.3.5-1.el9
+- Rebase to open-vm-tools 11.3.5 [bz#2008244]
+- Resolves: bz#2008244
+  ([ESXi][RHEL8]Open-vm-tools release 11.3.5 has been released - please rebase)
+
 * Thu Sep 23 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.3.0-1.el8
 - Rebase to open-vm-tools 11.3.0 [bz#1974468]
 - Resolves: bz#1974468
