@@ -1,5 +1,5 @@
 ################################################################################
-### Copyright 2013-2020 VMware, Inc.  All rights reserved.
+### Copyright 2013-2021 VMware, Inc.  All rights reserved.
 ###
 ### RPM SPEC file for building open-vm-tools packages.
 ###
@@ -20,8 +20,8 @@
 
 %global _hardened_build 1
 %global majorversion    11.2
-%global minorversion    0
-%global toolsbuild      16938113
+%global minorversion    5
+%global toolsbuild      17337674
 
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
@@ -41,11 +41,13 @@ Source3:          run-vmblock\x2dfuse.mount
 Source4:          open-vm-tools.conf
 Source5:          vmtoolsd.pam
 
+# For bz#1935807 - [ESXi][RHEL-8.5][open-vm-tools] Coverity detected an important defect in open-vm-tools-11.2.5 rebase
+Patch1: ovt-Fix-a-memory-leak-reported-by-a-partner-from-their-C.patch
+
 ExclusiveArch:    x86_64
 
-# For bz#1896804 - [ESXi][open-vm-tools] Coverity detected important defects in open-vm-tools-11.2.0 rebase
-Patch1: ovt-Fix-memory-leaks.patch
 
+BuildRequires:    make
 BuildRequires:    autoconf
 BuildRequires:    automake
 BuildRequires:    libtool
@@ -57,7 +59,6 @@ BuildRequires:    glib2-devel >= 2.14.0
 BuildRequires:    gdk-pixbuf2-xlib-devel
 BuildRequires:    gtk3-devel >= 3.10.0
 BuildRequires:    gtkmm30-devel >= 3.10.0
-BuildRequires:    libdnet-devel
 BuildRequires:    libicu-devel
 BuildRequires:    libmspack-devel
 # Unfortunately, xmlsec1-openssl does not add libtool-ltdl
@@ -365,6 +366,16 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Apr 29 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.2.5-2.el8
+- ovt-Fix-a-memory-leak-reported-by-a-partner-from-their-C.patch [bz#1935807]
+- Resolves: bz#1935807
+  ([ESXi][RHEL-8.5][open-vm-tools] Coverity detected an important defect in open-vm-tools-11.2.5 rebase)
+
+* Tue Mar 02 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.2.5-1.el8
+- Rebase to 11.2.5 [bz#1916561]
+- Resolves: bz#1916561
+  ([ESXi][RHEL8.5]Open-vm-tools update release 11.2.5 has been released)
+
 * Tue Dec 01 2020 Miroslav Rezanina <mrezanin@redhat.com> - 11.2.0-2.el8
 - ovt-Fix-memory-leaks.patch [bz#1896804]
 - Resolves: bz#1896804
