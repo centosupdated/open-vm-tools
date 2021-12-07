@@ -20,8 +20,8 @@
 
 %global _hardened_build 1
 %global majorversion    11.3
-%global minorversion    0
-%global toolsbuild      18090558
+%global minorversion    5
+%global toolsbuild      18557794
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
@@ -32,7 +32,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          2%{?dist}
+Release:          1%{?dist}
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 License:          GPLv2
 URL:              https://github.com/vmware/%{name}
@@ -46,7 +46,7 @@ Source5:          vmtoolsd.pam
 
 
 %if 0%{?rhel} >= 7
-ExclusiveArch:    x86_64
+ExclusiveArch:    x86_64 aarch64
 %else
 ExclusiveArch:    %{ix86} x86_64 aarch64
 %endif
@@ -390,6 +390,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Fri Oct 15 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.3.5-1
+- Rebase to 11.3.5 [bz#2008243]
+- Resolves: bz#2008243
+  ([ESXi][RHEL9]Open-vm-tools release 11.3.5 has been released - please rebase)
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 11.3.0-2
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
