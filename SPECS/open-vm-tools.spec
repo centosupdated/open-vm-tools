@@ -20,8 +20,8 @@
 
 %global _hardened_build 1
 %global majorversion    12.0
-%global minorversion    0
-%global toolsbuild      19345655
+%global minorversion    5
+%global toolsbuild      19716617
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
@@ -409,7 +409,12 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
-* Thu Apr 28 2022 Miroslav Rezanian <mrezanin@redhat.com> - 12.0.0-1
+* Tue Jun 07 2022 Miroslav Rezanina <mrezanin@redhat.com> - 12.0.5-1
+- Rebase to open-vm-tools 12.0.5 [bz#2090273]
+- Resolves: bz#2090273
+  ([ESXi][RHEL8]Open-vm-tools release 12.0.5 has been released - please rebase)
+
+* Thu Apr 28 2022 Miroslav Rezanina <mrezanin@redhat.com> - 12.0.0-1
 - Rebase to open-vm-tools 12.0.0 [bz#2061189]
 - Resolves: bz#2061189
   ([ESXi][RHEL8]Open-vm-tools release 12.0.0 has been released - please rebase)
