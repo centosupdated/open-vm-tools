@@ -32,7 +32,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          1%{?dist}
+Release:          1%{?dist}.1
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 License:          GPLv2
 URL:              https://github.com/vmware/%{name}
@@ -50,6 +50,9 @@ ExclusiveArch:    x86_64 aarch64
 %else
 ExclusiveArch:    %{ix86} x86_64 aarch64
 %endif
+
+# For bz#2119285 - CVE-2022-31676 open-vm-tools: local root privilege escalation in the virtual machine [rhel-9.0.0.z]
+Patch1: ovt-Properly-check-authorization-on-incoming-guestOps-re.patch
 
 # Source-git patches
 
@@ -390,6 +393,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Sep 01 2022 Miroslav Rezanina <mrezanin@redhat.com> - 11.3.5-1.el9_0.1
+- ovt-Properly-check-authorization-on-incoming-guestOps-re.patch [bz#2119285]
+- Resolves: bz#2119285
+  (CVE-2022-31676 open-vm-tools: local root privilege escalation in the virtual machine [rhel-9.0.0.z])
+
 * Fri Oct 15 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.3.5-1
 - Rebase to 11.3.5 [bz#2008243]
 - Resolves: bz#2008243
