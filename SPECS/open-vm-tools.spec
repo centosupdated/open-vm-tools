@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          3%{?dist}.3
+Release:          3%{?dist}.4
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -40,7 +40,7 @@ Source3:          run-vmblock\x2dfuse.mount
 Source4:          open-vm-tools.conf
 Source5:          vmtoolsd.pam
 
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
 # For bz#1809753 - [ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch
@@ -53,6 +53,8 @@ Patch5: ovt-Update-copyright-to-reflect-previous-change.patch
 Patch6: ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch
 # For bz#1937420 - [ESXi][RHEL7.9] Memory leak in vmtoolsd when disable-query-diskinfo is set to false [rhel-7.9.z]
 Patch7: ovt-Fix-memory-leaks-in-guestInfo-diskInfo.c.patch
+# For bz#2119310 - CVE-2022-31676 open-vm-tools: local root privilege escalation in the virtual machine [rhel-7.9.z]
+Patch8: ovt-Properly-check-authorization-on-incoming-guestOps-re.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -333,6 +335,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Fri Sep 02 2022 Jon Maloy <jmaloy@redhat.com> - 11.0.5-3.el7_9.4
+- ovt-Properly-check-authorization-on-incoming-guestOps-re.patch [bz#2119310]
+- Resolves: bz#2119310
+  (CVE-2022-31676 open-vm-tools: local root privilege escalation in the virtual machine [rhel-7.9.z])
+
 * Tue Apr 06 2021 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7_9.3
 - ovt-Fix-memory-leaks-in-guestInfo-diskInfo.c.patch [bz#1937420]
 - Resolves: bz#1937420
