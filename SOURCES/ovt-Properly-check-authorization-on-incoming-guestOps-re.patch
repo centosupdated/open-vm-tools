@@ -1,17 +1,17 @@
-From 78c066aa4912d8ccea958dffc39a73667c9979c6 Mon Sep 17 00:00:00 2001
+From c8e1e5c668ead319b7a91a3a3d7decb114c5daef Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Mon, 29 Aug 2022 12:50:45 -0400
 Subject: [PATCH] Properly check authorization on incoming guestOps requests.
 
 RH-Author: Cathy Avery <cavery@redhat.com>
-RH-MergeRequest: 11: Properly check authorization on incoming guestOps requests.
-RH-Bugzilla: 2119283
+RH-MergeRequest: 12: Properly check authorization on incoming guestOps requests.
+RH-Bugzilla: 2119284
 RH-Acked-by: Mohamed Gamal Morsy <mmorsy@redhat.com>
 RH-Acked-by: Miroslav Rezanina <mrezanin@redhat.com>
 RH-Acked-by: Vitaly Kuznetsov <vkuznets@redhat.com>
-RH-Commit: [1/1] 546959f6b3546cc19ff844041ff363ea46793d6c
-Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=2119283
-Brew: https://brewweb.engineering.redhat.com/brew/taskinfo?taskID=47491717
+RH-Commit: [1/1] d2f10cdcba9d606492f371790c3a0be5b8ce965c
+Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=2119284
+Brew: https://brewweb.engineering.redhat.com/brew/taskinfo?taskID=47492094
 Tested: Tested by QE
 Upstream Status: origin/master
 Conflicts: None
@@ -27,7 +27,7 @@ Conflicts: None
 
 Signed-off-by: Cathy Avery <cavery@redhat.com>
 ---
- vgauth/serviceImpl/proto.c | 6 +++++-
+ open-vm-tools/vgauth/serviceImpl/proto.c | 6 +++++-
  1 file changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/open-vm-tools/vgauth/serviceImpl/proto.c b/open-vm-tools/vgauth/serviceImpl/proto.c
