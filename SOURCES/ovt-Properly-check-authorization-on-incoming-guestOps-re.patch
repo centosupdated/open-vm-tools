@@ -1,14 +1,15 @@
-From 033aaf84f7d4802120aa63d3de7f126e2a790a0d Mon Sep 17 00:00:00 2001
+From 36bbeb1a40aeefc803e63e4ba4b2a4fd011e6d19 Mon Sep 17 00:00:00 2001
 From: Cathy Avery <cavery@redhat.com>
 Date: Mon, 29 Aug 2022 12:50:45 -0400
 Subject: [PATCH] Properly check authorization on incoming guestOps requests.
 
 RH-Author: Cathy Avery <cavery@redhat.com>
-RH-MergeRequest: 13: Properly check authorization on incoming guestOps requests.
-RH-Bugzilla: 2119285
+RH-MergeRequest: 8: Properly check authorization on incoming guestOps requests.
+RH-Bugzilla: 2119286
 RH-Acked-by: Mohamed Gamal Morsy <mmorsy@redhat.com>
 RH-Acked-by: Miroslav Rezanina <mrezanin@redhat.com>
-RH-Commit: [1/1] 7c92651ede82ff9431eaaf7a24889d50ad77e7e3
+RH-Acked-by: Vitaly Kuznetsov <vkuznets@redhat.com>
+RH-Commit: [1/1] 6a5114b10648885d5b7e9423f87ca41ecf041b7e
 
 Tested: Tested by QE
 Upstream Status: origin/master
