@@ -20,8 +20,8 @@
 
 %global _hardened_build 1
 %global majorversion    12.1
-%global minorversion    0
-%global toolsbuild      20219665
+%global minorversion    5
+%global toolsbuild      20735119
 %global toolsversion    %{majorversion}.%{minorversion}
 %global toolsdaemon     vmtoolsd
 %global vgauthdaemon    vgauthd
@@ -410,6 +410,11 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Fri Dec 09 2022 Miroslav Rezanina <mrezanin@redhat.com> 12.1.5-1
+- Rebase to open-vm-tools 12.1.5 [bz#2150188]
+- Resolves: bz#2150188
+  (ESXi][RHEL8]Open-vm-tools release 12.1.5 has been released - please rebase)
+
 * Tue Sep 13 2022 Miroslav Rezanina <mrezanin@redhat.com> 12.1.0-1
 - Rebase to open-vm-tools 12.1.0
 - Resolves: bz#2121196
@@ -417,6 +422,8 @@ fi
 
 * Tue Sep 06 2022 Jon Maloy <jmaloy@redhat.com> - 12.0.5-2
 - ovt-Properly-check-authorization-on-incoming-guestOps-re.patch [bz#2119284]
+- Resolves: bz#2119284
+  (CVE-2022-31676 open-vm-tools: local root privilege escalation in the virtual machine [rhel-8.7.0])
 
 * Tue Jun 07 2022 Miroslav Rezanina <mrezanin@redhat.com> - 12.0.5-1
 - Rebase to open-vm-tools 12.0.5 [bz#2090273]
