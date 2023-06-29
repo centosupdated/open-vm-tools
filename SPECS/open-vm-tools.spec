@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          3%{?dist}.4
+Release:          3%{?dist}.6
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -40,7 +40,7 @@ Source3:          run-vmblock\x2dfuse.mount
 Source4:          open-vm-tools.conf
 Source5:          vmtoolsd.pam
 
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
 # For bz#1809753 - [ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch
@@ -55,6 +55,11 @@ Patch6: ovt-Rectify-a-log-spew-in-vmsvc-logging-vmware-vmsvc-roo.patch
 Patch7: ovt-Fix-memory-leaks-in-guestInfo-diskInfo.c.patch
 # For bz#2119310 - CVE-2022-31676 open-vm-tools: local root privilege escalation in the virtual machine [rhel-7.9.z]
 Patch8: ovt-Properly-check-authorization-on-incoming-guestOps-re.patch
+# For bz#1880404 - [ESXi] [RHEL7] vmtoolsd task is blocked in the uninterruptible state while attempting to delete (unlink) the file 'quiesce_manifest.xml'
+# For bz#1994590 - [ESXi][RHEL7.9][open-vm-tools] Snapshot of the RHEL7 guest on the VMWare ESXi hypervisor failed vm hangs
+Patch9: ovt-Track-Linux-filesystem-id-FSID-for-quiesced-frozen-f.patch
+# For bz#2215562 - [CISA Major Incident] CVE-2023-20867 open-vm-tools: authentication bypass vulnerability in the vgauth module [rhel-7]
+Patch10: ovt-Remove-some-dead-code.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -335,6 +340,18 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Mon Jun 26 2023 Jon Maloy <jmaloy@redhat.com> - 11.0.5-3.el7_9.6
+- ovt-Remove-some-dead-code.patch [bz#2215562]
+- Resolves: bz#2215562
+  ([CISA Major Incident] CVE-2023-20867 open-vm-tools: authentication bypass vulnerability in the vgauth module [rhel-7])
+
+* Wed May 24 2023 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7_9.5
+- ovt-Track-Linux-filesystem-id-FSID-for-quiesced-frozen-f.patch [bz#1880404 bz#1994590]
+- Resolves: bz#1880404
+  ([ESXi] [RHEL7] vmtoolsd task is blocked in the uninterruptible state while attempting to delete (unlink) the file 'quiesce_manifest.xml')
+- Resolves: bz#1994590
+  ([ESXi][RHEL7.9][open-vm-tools] Snapshot of the RHEL7 guest on the VMWare ESXi hypervisor failed vm hangs)
+
 * Fri Sep 02 2022 Jon Maloy <jmaloy@redhat.com> - 11.0.5-3.el7_9.4
 - ovt-Properly-check-authorization-on-incoming-guestOps-re.patch [bz#2119310]
 - Resolves: bz#2119310
