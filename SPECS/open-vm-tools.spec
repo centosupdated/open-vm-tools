@@ -28,7 +28,7 @@
 
 Name:             open-vm-tools
 Version:          %{toolsversion}
-Release:          3%{?dist}.7
+Release:          3%{?dist}.9
 Summary:          Open Virtual Machine Tools for virtual machines hosted on VMware
 Group:            Applications/System
 License:          GPLv2
@@ -40,7 +40,7 @@ Source3:          run-vmblock\x2dfuse.mount
 Source4:          open-vm-tools.conf
 Source5:          vmtoolsd.pam
 
-ExclusiveArch:    x86_64 %{ix86}
+ExclusiveArch:    x86_64
 
 Patch0002: 0002-Fix-RELRO-flag.patch
 # For bz#1809753 - [ESXi][RHEL7.9]open-vm-tools add appinfo plugin patch
@@ -62,6 +62,12 @@ Patch9: ovt-Track-Linux-filesystem-id-FSID-for-quiesced-frozen-f.patch
 Patch10: ovt-Remove-some-dead-code.patch
 # For RHEL-2413 - CVE-2023-20900 open-vm-tools: SAML token signature bypass [rhel-7.9.z]
 Patch11: ovt-VGAuth-Allow-only-X509-certs-to-verify-the-SAML-toke.patch
+# For bz#2226921 - [RHEL7.9][ESXi]Latest version of open-vm-tools breaks VM backups
+Patch12: ovt-Provide-alternate-method-to-allow-expected-pre-froze.patch
+# For RHEL-14642 - CVE-2023-34058 open-vm-tools: SAML token signature bypass [rhel-7.9.z]
+Patch13: ovt-Don-t-accept-tokens-with-unrelated-certs.patch
+# For RHEL-14676 - CVE-2023-34059 open-vm-tools: file descriptor hijack vulnerability in the vmware-user-suid-wrapper [rhel-7.9.z]
+Patch14: ovt-File-descriptor-vulnerability-in-the-open-vm-tools-v.patch
 
 BuildRequires:    autoconf
 BuildRequires:    automake
@@ -342,6 +348,19 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Nov 02 2023 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7_9.9
+- ovt-Don-t-accept-tokens-with-unrelated-certs.patch [RHEL-14642]
+- ovt-File-descriptor-vulnerability-in-the-open-vm-tools-v.patch [RHEL-14676]
+- Resolves: RHEL-14642
+  (CVE-2023-34058 open-vm-tools: SAML token signature bypass [rhel-7.9.z])
+- Resolves: RHEL-14676
+  (CVE-2023-34059 open-vm-tools: file descriptor hijack vulnerability in the vmware-user-suid-wrapper [rhel-7.9.z])
+
+* Thu Sep 28 2023 Jon Maloy <jmaloy@redhat.com> - 11.0.5-3.el7_9.8
+- ovt-Provide-alternate-method-to-allow-expected-pre-froze.patch [bz#2226921]
+- Resolves: bz#2226921
+  ([RHEL7.9][ESXi]Latest version of open-vm-tools breaks VM backups)
+
 * Thu Sep 07 2023 Miroslav Rezanina <mrezanin@redhat.com> - 11.0.5-3.el7_9.7
 - ovt-VGAuth-Allow-only-X509-certs-to-verify-the-SAML-toke.patch [RHEL-2413]
 - Resolves: RHEL-2413
